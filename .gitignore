@@ -14,7 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+# Ignore root packaging output while keeping scripts/lib/ in version control.
+/lib/
 lib64/
 parts/
 sdist/
