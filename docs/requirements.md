@@ -122,7 +122,7 @@ rendimiento en producción. El equipo, carga, base y volumen de trabajo afectan 
 
 | Entregable del PDF | Material disponible |
 | --- | --- |
-| Código organizado | Paquete `src/network_monitor`, laboratorio Python, pruebas y scripts; infraestructura Docker anterior pendiente de retirada |
+| Código organizado | Paquete `src/network_monitor`, laboratorio Python, pruebas y envoltorios opcionales |
 | Instrucciones | README, instalación, referencia de scripts y API, en español |
 | Diagrama de arquitectura | [Arquitectura](architecture.md), flujo HTTP y sincronización |
 | Documento técnico de protocolos | [Protocolos](protocols.md), formatos, secuencias, OID, registros y errores |

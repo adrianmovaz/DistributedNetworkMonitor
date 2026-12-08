@@ -2,30 +2,35 @@
 
 [Inicio](../README.md) · [Scripts](scripts.md) · [API](api.md) · [Resumen](resumen-ejecutivo.md)
 
-El arranque actual usa el [laboratorio Python y sus comandos de fase 3](python-lab-migration.md#operación-incorporada-en-fase-3).
-Las instrucciones Docker de esta guía corresponden al entorno anterior; la revisión
-completa de esta guía está prevista para fase 5. Para instalar y arrancar ahora, sigue
-el [inicio rápido actualizado](../README.md#inicio-rápido).
-
 ## Preparar el entorno
 
-Necesitas Python 3.11+ con `pip` y `venv`, Bash y, para el laboratorio, Docker Engine/Desktop
-con Compose v2. Usa WSL en Windows para la automatización: los scripts esperan
-`.venv/bin/python`, no `.venv/Scripts/python.exe`. No se ha validado una operación nativa
-completa de los scripts en PowerShell o Git Bash.
-
-Abre una terminal en el repositorio:
+Necesitas Python 3.11+ con `pip` y `venv`. Desde la raíz del repositorio:
 
 ```bash
-scripts/setup.sh
-# Si necesitas seleccionar un intérprete instalado:
-scripts/setup.sh --python python3.12
+python -m venv .venv
 ```
 
-La preparación crea o reutiliza `.venv`, instala el paquete editable y las herramientas de
-desarrollo, y crea `.env` desde la plantilla solo si falta. No sobrescribe la configuración,
-no borra la base ni inicia Docker. Puede necesitar Internet. En distribuciones que separan
-`venv`, instala primero el paquete correspondiente de Python.
+Usa `python3` si así se llama tu intérprete; en Windows también puedes crear el entorno
+con `py -3 -m venv .venv`. Actívalo con `source .venv/bin/activate` en macOS/Linux o
+`.\.venv\Scripts\Activate.ps1` en PowerShell. Si prefieres no activar, usa la ruta del intérprete
+del entorno en lugar de `python`: `.venv/bin/python` o `.venv\Scripts\python.exe`.
+
+```bash
+python -m pip install ".[lab]"
+python -c "from pathlib import Path; p=Path('.env'); p.exists() or p.write_bytes(Path('.env.example').read_bytes())"
+python -m network_monitor --env-file .env lab validate
+```
+
+La copia conserva un `.env` existente. La instalación puede necesitar Internet; en
+distribuciones que separan `venv`, instala primero el paquete correspondiente de Python.
+Para desarrollar o ejecutar pruebas, instala `python -m pip install ".[dev,lab]"`.
+El extra `lab` añade aiosmtpd y psutil. Para usar únicamente servidores remotos puedes
+instalar el paquete base y ejecutar `start --no-lab`.
+
+Bash es opcional: `scripts/setup.sh [--python EJECUTABLE]` crea/reutiliza `.venv`, instala
+`.[dev,lab]` editable y prepara `.env` sin sobrescribirlo. Sus envoltorios esperan
+`.venv/bin/python`; para Windows usa la CLI Python. La validación de entrega se realizó
+en macOS; la ejecución específica en otros SO/versiones se describe en la guía de migración.
 
 Los scripts ejecutan el código de este checkout mediante `PYTHONPATH`, incluso si existe
 una instalación editable antigua. No necesitas activar el entorno en cada terminal.
@@ -39,15 +44,15 @@ Los valores son literales: `${VARIABLE}` no se expande. Los cambios requieren re
 el proceso que los consume.
 
 ```bash
-scripts/run.sh --check-config
-scripts/doctor.sh --env-file '/ruta con espacios/config.env' --validate-only
-DNM_MODE=select scripts/run.sh
+python -m network_monitor --env-file .env --check-config
+python -m network_monitor --env-file '/ruta con espacios/config.env' doctor --validate-only
+python -m network_monitor --env-file .env lab validate
 ```
 
 Por defecto, los scripts eligen `.env` de la raíz del repositorio aunque los invoques desde
 otro directorio. Una ruta explícita de `--env-file` parte de tu directorio actual.
-Las rutas relativas `DNM_DATABASE` y `DNM_REPORT_DIRECTORY` parten del directorio del archivo
-de configuración; sin archivo, del directorio actual. La CLI Python directa busca `.env`
+Las rutas relativas `DNM_DATABASE`, `DNM_REPORT_DIRECTORY` y `DNM_LAB_DIRECTORY` parten del
+directorio del archivo de configuración; sin archivo, del directorio actual. La CLI Python busca `.env`
 en su directorio actual si omites `--env-file`.
 
 | Variables | Valores predeterminados y función |
@@ -66,6 +71,8 @@ en su directorio actual si omites `--env-file`.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_TO` | `127.0.0.1`, `1025`, `monitor@monitor.test`, `admin@monitor.test` |
 | `SMTP_TIMEOUT`, `SMTP_MAX_ATTEMPTS`, `SMTP_RETRY_DELAY` | `10` segundos, `3`, `5` segundos; espera por socket, intentos y espera inicial. La conversación SMTP tiene un plazo total de `SMTP_TIMEOUT × 10` |
 | `DNS_HOST`, `DNS_PORT`, `DNS_TIMEOUT` | `127.0.0.1`, `1053`, `3` segundos; servidor explícito y plazo de resolución |
+| `DNM_LAB_DIRECTORY` | `data/lab`; correo, FTP, registros y estado del supervisor |
+| `DNM_LAB_FTP_PASSIVE_START`, `DNM_LAB_FTP_PASSIVE_END` | `30000`, `30009`; rango de datos FTP pasivos |
 
 `DNS_HOST` debe ser una IP. Los nombres de dispositivos SNMP y del servidor FTP usan este
 DNS sin recurrir al del sistema. SMTP utiliza la conexión de `smtplib`; conserva una IP
@@ -77,28 +84,27 @@ registro conserva su propio `snmp_port`, que vale **161 si se omite**.
 
 ## Arranque y comprobación
 
-Inicia Docker antes de preparar el laboratorio:
-
 ```bash
-scripts/start.sh
+python -m network_monitor --env-file .env start
 ```
 
-`start.sh` valida argumentos/configuración, construye/inicia el laboratorio, comprueba los
-cuatro servicios y ejecuta HTTP en primer plano. Si los servicios ya existen:
+`start` valida argumentos/configuración, inicia o reutiliza el supervisor Python, comprueba
+los cuatro servicios y ejecuta HTTP en primer plano. Ctrl+C cierra HTTP y un laboratorio
+creado por esa invocación; conserva uno que ya existía. Para usar destinos externos:
 
 ```bash
-scripts/start.sh --no-lab --wait 30
+python -m network_monitor --env-file .env start --no-lab --wait 30
 ```
 
 Desde otra terminal:
 
 ```bash
-scripts/doctor.sh --with-http
-scripts/lab.sh status
-scripts/logs.sh --tail 50
+python -m network_monitor --env-file .env doctor --with-http
+python -m network_monitor --env-file .env lab status
+python -m network_monitor --env-file .env lab logs --tail 50
 ```
 
-`doctor.sh` consulta A/AAAA/MX, lee el agente SNMP, autentica y lista FTP, y realiza
+`doctor` consulta A/AAAA/MX, lee el agente SNMP, autentica y lista FTP, y realiza
 saludo/EHLO/NOOP SMTP. No crea la base, sube archivos ni envía correo. `--wait` permite
 reintentos; la última ronda puede extenderse hasta completar los plazos de protocolo.
 Para dominios distintos usa `--dns-name NOMBRE_CON_A_Y_AAAA --mx-name DOMINIO_CON_MX`.
@@ -110,30 +116,41 @@ puerto en la comprobación externa si deseas usar `doctor.sh --with-http`.
 Para trabajar únicamente con HTTP, sin comprobar dependencias externas:
 
 ```bash
-scripts/run.sh
+python -m network_monitor --env-file .env
 ```
 
 ## Laboratorio
 
-La aplicación se ejecuta en el anfitrión. Compose ejecuta únicamente los servicios externos.
+El supervisor ejecuta los servicios en otro proceso Python, separado de HTTP.
+Para mantenerlos iniciados independientemente del panel, usa `lab start` o `lab serve`
+en primer plano. Repetir `lab start` con la misma configuración reutiliza la instancia.
 
 | Servicio | Dirección desde el anfitrión | Configuración |
 | --- | --- | --- |
-| SNMP | `127.0.0.1:1161/udp` | Net-SNMP v2c, comunidad de lectura `monitorlab` |
-| DNS | `127.0.0.1:1053/udp` y TCP | Zona local `monitor.test` |
+| SNMP | `127.0.0.1:1161/udp` | PySNMP v2c; comunidad `monitorlab`; métricas reales mediante psutil |
+| DNS | `127.0.0.1:1053/udp` y TCP | dnspython y sockets; zona local `monitor.test` |
 | FTP, control | `127.0.0.1:2121/tcp` | `lab` / `lab-only` |
 | FTP, datos pasivos | `127.0.0.1:30000-30009/tcp` | Dirección anunciada `127.0.0.1` |
-| SMTP | `127.0.0.1:1025/tcp` | Mailpit sin autenticación |
-| Bandeja web | <http://127.0.0.1:8025> | Correos de prueba capturados |
+| SMTP | `127.0.0.1:1025/tcp` | aiosmtpd; mensajes EML y sobres JSON persistentes |
 
 El DNS devuelve `router.monitor.test` A=`127.0.0.1`, AAAA=`::1` y `monitor.test`
 MX=`10 mail.monitor.test`. El agente del laboratorio escucha en IPv4. La zona no modifica
 el resolvedor del equipo ni proporciona resolución general de Internet.
 
-Los puertos publicados se definen en [Compose](../compose.yaml), y los servicios en
-[`infra/`](../infra). Cambiar `.env` solo cambia los clientes. Si modificas puertos o
-credenciales del laboratorio, ajusta también sus clientes. Las imágenes y servicios
-Docker no se construyen ni comprueban en vivo mediante `check.sh`.
+Los servicios reutilizan puertos y credenciales de `.env`; escuchan en `127.0.0.1`.
+Para cambiar la configuración de una instancia, detenla y vuelve a iniciarla. El laboratorio
+rechaza destinos remotos; conserva esos destinos para `start --no-lab`. Si falta un puerto
+o el arranque falla parcialmente, se cierran los servicios creados por ese intento.
+
+```bash
+python -m network_monitor --env-file .env lab mail list
+python -m network_monitor --env-file .env lab mail show ID
+python -m network_monitor --env-file .env lab logs smtp --follow
+```
+
+Los mensajes quedan en `data/lab/mail/ID/message.eml`, junto con `envelope.json`.
+El FTP conserva archivos en `data/lab/ftp/`; los subdirectorios remotos deben existir.
+`lab status` verifica identidad y respuesta del supervisor, sin enviar correo.
 
 ## Operar desde el panel y la consola
 
@@ -153,11 +170,11 @@ curl -i -X POST http://127.0.0.1:8080/devices \
 Copia el `id` de la respuesta para las siguientes operaciones, o usa `monitor.sh --all`:
 
 ```bash
-scripts/monitor.sh --all
-scripts/history.sh results --limit 20
-scripts/history.sh incidents --limit 20
-scripts/notifications.sh list
-scripts/reports.sh list
+python -m network_monitor --env-file .env monitor --all
+python -m network_monitor --env-file .env history results --limit 20
+python -m network_monitor --env-file .env history incidents --limit 20
+python -m network_monitor --env-file .env notifications list
+python -m network_monitor --env-file .env reports list
 ```
 
 `monitor.sh` ejecuta un lote, guarda observaciones y procesa entregas en segundo plano.
@@ -169,11 +186,11 @@ consulta sus estados y errores.
 Para inspección sin guardar:
 
 ```bash
-scripts/dns.sh router.monitor.test --type A
-scripts/dns.sh router.monitor.test --type AAAA
-scripts/dns.sh monitor.test --type MX
-scripts/snmp.sh --host router.monitor.test --port 1161
-scripts/ftp.sh list
+python -m network_monitor --env-file .env dns router.monitor.test --type A
+python -m network_monitor --env-file .env dns router.monitor.test --type AAAA
+python -m network_monitor --env-file .env dns monitor.test --type MX
+python -m network_monitor --env-file .env snmp --host router.monitor.test --port 1161
+python -m network_monitor --env-file .env ftp list
 ```
 
 Un resultado `error` conserva la disponibilidad previa. `down` significa que no hubo
@@ -188,8 +205,8 @@ resultado, incidentes y trabajo pendiente, pero no inicia esos trabajadores.
 Si HTTP está detenido, puedes procesar las colas explícitamente:
 
 ```bash
-scripts/reports.sh process --limit 20
-scripts/notifications.sh send --limit 20
+python -m network_monitor --env-file .env reports process --limit 20
+python -m network_monitor --env-file .env notifications send --limit 20
 ```
 
 Generar un reporte también encola su notificación, por eso conviene procesar reportes
@@ -206,10 +223,10 @@ solo porque alguien borre su archivo local; la descarga HTTP usa la copia persis
 ## Demo y validación
 
 ```bash
-scripts/lab.sh start
-scripts/demo.sh
+python -m network_monitor --env-file .env lab start
+python -m network_monitor --env-file .env demo
 # Para presentar el panel de una modalidad y mantenerlo abierto:
-scripts/demo.sh --mode select --serve
+python -m network_monitor --env-file .env demo --mode select --serve
 ```
 
 La demo usa un puerto HTTP libre y datos nuevos en `data/demo/FECHA-PID/`, separados del
@@ -217,7 +234,8 @@ registro habitual. Retransmite las consultas al agente real por un relay IPv4 lo
 durante la etapa de caída descarta paquetes, sin detener el agente. Reduce la espera SNMP
 a un máximo de 0.5 segundos y desactiva sus reintentos para esa ejecución.
 
-Cada modalidad verifica tres observaciones (`up`, `down`, `up`), dos incidentes, cuatro
+Con un agente inicialmente disponible sin anomalías, cada modalidad de la demo verifica
+tres observaciones (`up`, `down`, `up`), dos incidentes, cuatro
 correos aceptados y dos reportes idénticos por archivo local, descarga FTP y descarga HTTP.
 Envía a `SMTP_TO` y conserva archivos remotos con nombres únicos. Guarda `summary.json`,
 `manifest.json`, bases SQLite y copias descargadas. Un directorio de salida existente se rechaza.
@@ -227,9 +245,20 @@ scripts/check.sh --with-lab-config
 scripts/scenarios.sh --output './data/evidence/ejecucion-nueva'
 ```
 
-Las pruebas y escenarios usan servicios controlados en puertos locales, sin Docker.
-La [matriz de requisitos](requirements.md) distingue esta evidencia de una ejecución
-contra el laboratorio de contenedores y explica la comparación de modalidades.
+La aceptación usa tanto servicios controlados como el supervisor operativo: 40 escenarios
+y cuatro comprobaciones adicionales. Para ejecutarla sin Bash:
+
+```bash
+python -m ruff check .
+python -m ruff format --check .
+python -m pip check
+python -m pytest -q
+python -m pytest -q tests/acceptance --evidence-dir data/evidence/entrega-nueva
+```
+
+La [matriz de requisitos](requirements.md) explica el alcance de la evidencia y los tiempos.
+La suite completa incluye pruebas de envoltorios que usan `/bin/bash`; la validación de
+entrega distingue esas pruebas de la ejecución nativa de la aplicación mediante Python.
 
 ## Cierre, datos y diagnóstico
 
@@ -240,18 +269,20 @@ requiere que venza la reserva temporal de la tarea. Las consultas DNS web pendie
 se cancelan al cerrar y no son persistentes.
 
 ```bash
-scripts/lab.sh stop
+python -m network_monitor --env-file .env lab stop
 ```
 
-Este comando conserva el volumen FTP. `.env`, `.venv` y `data/` se ignoran en Git.
+Este comando conserva archivos FTP, mensajes y registros. `.env`, `.venv` y `data/` se ignoran en Git.
 Para respaldar SQLite y reportes locales, detén los procesos que usan esos datos y copia
-la base y su directorio de reportes. El volumen FTP se respalda por separado. No hay
+la base, su directorio de reportes y `DNM_LAB_DIRECTORY`. No hay
 borrado automático del historial ni comando de reinicialización destructiva.
 
 | Síntoma | Comprobación |
 | --- | --- |
 | Falta `.venv` o una dependencia | Ejecuta `scripts/setup.sh`; no copies un entorno virtual entre equipos |
-| Docker no está disponible | Inicia Engine/Desktop; comprueba `scripts/lab.sh status` |
+| El laboratorio no inicia | Consulta `lab logs` y `data/lab/logs/bootstrap.log`; revisa puertos, permisos y el extra `lab` |
+| La instancia usa otra configuración | Usa `lab stop` antes de cambiar puertos o credenciales y vuelve a iniciar |
+| No aparece el correo recibido | Consulta `lab mail list` y `lab mail show ID`; verifica que la notificación esté `sent` |
 | HTTP no inicia | Revisa puerto ocupado, permisos de SQLite y configuración; usa `run.sh --check-config` |
 | `doctor` falla en DNS | Verifica IP/puerto, registros A/AAAA/MX y nombres de comprobación |
 | SNMP no responde | Comprueba puerto del registro, comunidad y registros de `scripts/logs.sh snmp` |

@@ -11,7 +11,7 @@ Uso: scripts/demo.sh [--env-file RUTA] [--mode threaded|select|both]
 Demuestra con servicios reales: monitoreo SNMP disponible → caída → recuperación,
 incidentes HTTP, cuatro correos aceptados por SMTP y dos reportes FTP descargados
 idénticos a sus copias locales y HTTP (SHA-256). Comprueba los servicios al iniciar.
-No inicia Docker; ejecuta scripts/lab.sh start antes si usas el laboratorio.
+Los servicios deben estar iniciados; usa scripts/lab.sh start para el laboratorio.
 
   --env-file RUTA  Por defecto .env del proyecto; rutas explícitas desde tu directorio.
   --mode MODO      Modalidad del servidor; por defecto both, ejecutadas por turnos.

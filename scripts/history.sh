@@ -22,7 +22,7 @@ Ejemplos:
   scripts/history.sh results --device ID_DEL_DISPOSITIVO
   scripts/history.sh incidents --limit 20
 
-Requiere el entorno preparado y una base existente. No necesita Docker, HTTP ni
+Requiere el entorno preparado y una base existente. No necesita HTTP ni
 conexiones de red; no borra historial. La apertura aplica migraciones pendientes.
 Códigos: 0 lectura correcta, 1 error de entorno/almacenamiento, 2 argumentos inválidos.
 HELP

@@ -18,40 +18,44 @@ los contadores son acumulados y un timeout indica falta de respuesta, no una ca�
 
 ## Cómo ejecutarlo
 
-Desde el repositorio, con Python 3.11+, Bash y Docker/Compose disponibles:
+Con Python 3.11+, crea un entorno con `python -m venv .venv` y actívalo. Desde el repositorio:
 
 ```bash
-scripts/setup.sh
-scripts/start.sh
+python -m pip install ".[lab]"
+python -c "from pathlib import Path; p=Path('.env'); p.exists() or p.write_bytes(Path('.env.example').read_bytes())"
+python -m network_monitor --env-file .env start
 ```
 
 Abre <http://127.0.0.1:8080>. Para registrar el agente del laboratorio usa
-`router.monitor.test` y puerto SNMP **1161**. La bandeja Mailpit está en
-<http://127.0.0.1:8025>. Ctrl+C cierra la aplicación; `scripts/lab.sh stop` detiene
-los contenedores conservando el volumen FTP.
+`router.monitor.test` y puerto SNMP **1161**. Ctrl+C cierra HTTP y el laboratorio que creó
+ese arranque; conserva uno que ya existía. El correo y los archivos FTP permanecen en
+`data/lab/`. Para consultar correos usa `lab mail list` y `lab mail show ID`.
 
 ```bash
-scripts/doctor.sh --with-http              # Diagnóstico
-scripts/demo.sh --mode select --serve      # Demo aislada con interfaz abierta
-scripts/check.sh --with-lab-config         # Verificación completa
-scripts/scenarios.sh                       # Nuevas evidencias de los diez escenarios
+python -m network_monitor --env-file .env doctor --with-http
+python -m network_monitor --env-file .env lab start
+python -m network_monitor --env-file .env demo --mode select --serve
+python -m network_monitor --env-file .env lab mail list
+python -m network_monitor --env-file .env lab stop
 ```
 
 La demo necesita servicios activos, envía correos y publica reportes en el FTP configurado.
 Usa datos propios y un relay local para provocar/restablecer pérdida de paquetes SNMP.
-En Windows, ejecuta los scripts mediante WSL.
+La ruta principal usa Python; los scripts Bash son envoltorios opcionales.
 
 ## Qué se verificó
 
-**312 pruebas automatizadas**, incluidos **20 casos de aceptación** para los diez
-escenarios del PDF en ambos modos. Se comprobaron tráfico real, concurrencia, atomicidad, recuperación,
+**384 pruebas automatizadas**, con **40 casos de escenarios** del PDF y **4 comprobaciones**
+de persistencia/reinicio y límites/cierre. Se ejecutan ambos modos contra servicios controlados
+y el supervisor Python operativo. Se comprobaron tráfico real, concurrencia, atomicidad, recuperación,
 señales, correos, integridad FTP y automatización desde rutas con espacios.
-La [evidencia histórica](../evidence/objective-12/index.html) incluye mensajes, archivos,
-hashes y métricas; usa servicios locales controlados, no contenedores Docker en vivo.
+La [evidencia de fase 4](../evidence/python-lab-phase4/index.html) incluye mensajes EML,
+sobres, registros, archivos, hashes y métricas. La [evidencia histórica](../evidence/objective-12/index.html)
+se conserva intacta. Para reproducir las pruebas instala `.[dev,lab]` y ejecuta `python -m pytest -q`.
 
 El sistema está orientado a laboratorio: no incluye autenticación HTTP, TLS, monitoreo
-periódico ni retención automática. La ejecución en contenedores y la exposición individual
-se comprueban al preparar la presentación.
+periódico ni retención automática. La exposición individual se comprueba al preparar la
+presentación. La plataforma validada y los límites se detallan en la guía de migración.
 
 Consulta [instalación](installation-and-usage.md), [scripts](scripts.md),
 [arquitectura](architecture.md), [protocolos](protocols.md) y

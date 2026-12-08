@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "phase": 5,
+  "status": "passed",
+  "validated_at_utc": "2026-12-08T02:17:53.191701+00:00",
+  "method": "Snapshot temporal de los cambios, clon Git limpio, venv nuevo e instalación normal de .[dev,lab]. El resumen se añadió después de validar el código.",
+  "source_base_commit": "aec2744cf24b3647bf6112c6b2e4b16c19e72e5b",
+  "temporary_snapshot_commit": "32e7bde5804f0eda19ebc46285f33ac9d0fe0769",
+  "validation_patch_sha256": "cfea43db225b03f953918579292285eee3a4bb3d9b800051df5785097b7253ca",
+  "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
+  "fresh_virtualenv": true,
+  "user_site_enabled": false,
+  "dependencies": {
+    "distributed-network-monitor": "0.1.0",
+    "dnspython": "2.9.2",
+    "pysnmp": "7.1.35",
+    "aiosmtpd": "1.4.6",
+    "psutil": "7.2.2",
+    "pytest": "9.2.0",
+    "ruff": "0.17.6"
+  },
+  "runtime_environment": {
+    "bash_in_path": false,
+    "docker_in_path": false,
+    "uses_pythonpath": false,
+    "working_directory": "Carpeta externa al clon; clon e intérprete en ruta larga con espacios."
+  },
+  "http_modes": [
+    {
+      "mode": "threaded",
+      "health": 200,
+      "registration": 201,
+      "monitoring_accepted": 202,
+      "outcome": "up"
+    },
+    {
+      "mode": "select",
+      "health": 200,
+      "registration": 201,
+      "monitoring_accepted": 202,
+      "outcome": "up"
+    }
+  ],
+  "demo_modes": [
+    {
+      "mode": "threaded",
+      "status": "passed",
+      "observations": [
+        "up",
+        "down",
+        "up"
+      ],
+      "notifications": 4,
+      "verified_reports": 2
+    },
+    {
+      "mode": "select",
+      "status": "passed",
+      "observations": [
+        "up",
+        "down",
+        "up"
+      ],
+      "notifications": 4,
+      "verified_reports": 2
+    }
+  ],
+  "received_messages": 8,
+  "durable_files_preserved": 12,
+  "passed_tests": 384,
+  "checks": [
+    {
+      "name": "source-commit",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "clone-snapshot",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "apply-final-changes",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "commit-isolated-snapshot",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "snapshot-commit",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "clone-clean-delivery",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "initial-clean-status",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "shared-script-tracked",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "create-fresh-venv",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "install-project-and-all-extras",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "dependency-consistency",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "isolated-package-import",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "validate-application",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "validate-laboratory",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "start-laboratory",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "repeat-laboratory-start",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "doctor-real-services",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "lab-survives-http-threaded",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "lab-survives-http-select",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "demo-both-modes",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "list-received-mail",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "show-received-mail",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "read-smtp-logs",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "read-supervisor-logs",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "stop-laboratory",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "stopped-status",
+      "returncode": 1,
+      "passed": true
+    },
+    {
+      "name": "restart-laboratory",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "mail-after-restart",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "final-stop",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "ruff-check",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "ruff-format",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "full-test-suite",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "final-pip-check",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "name": "final-clean-status",
+      "returncode": 0,
+      "passed": true
+    }
+  ],
+  "evidence_packages_verified": {
+    "evidence/objective-12": 14,
+    "evidence/python-lab-phase4": 185
+  },
+  "source_files_sha256": {
+    ".env.example": "2dadee31e9ebf509fd38912d1538b5fd3a7d325b6df45ecad298348d4bbe67a1",
+    ".gitignore": "ed4597977c7f259a218a78259068d70aad357f8f465d8a8a41bcd0a1c239a981",
+    "pyproject.toml": "fc4704c7a4bab0218dd33449392a1d147d807b247e6b956e04243d04892d12fd",
+    "scripts/check.sh": "5bcf34cb129f155d761c2943afd0b27693c6aef26ac97361d02883f455355c8e",
+    "scripts/demo.sh": "440fae37402ba397f32a824675852533408d699633c126621664f9bbccd5e629",
+    "scripts/dns.sh": "933319cb1c3f172572b088c9d3d3d8b721dd09189da3e8a714cfd6180fe260d5",
+    "scripts/doctor.sh": "2f50e3f6599576f3151809780e0284470ba35983b85cc3fba8ae1130f1b7afad",
+    "scripts/ftp.sh": "472855696cf68b9f84e2fdc9adb72ec94801d329fe89fe497695ff1c0aec6264",
+    "scripts/history.sh": "cf846cc3e0cb1ec821010678f9addce6e84d5673f6bbd3817acd5e6baddaf1d0",
+    "scripts/lab.sh": "1770f97f043f03efb9d34e24e073a471e258fb7503ff288b0d8c6b4c32e33339",
+    "scripts/lib/common.sh": "ebdce7c28f0ec86962ea8b98325fecc9de20ab01dc24762af7e37cd6fe565dc8",
+    "scripts/logs.sh": "153c5b103cc8b55a68d956234d188db4b20e435b886e24353d3e9511e3b2f8a4",
+    "scripts/monitor.sh": "81a367fdf5f2f409cb03cda057e8e102567855154e741fba2d9d33236660fb05",
+    "scripts/notifications.sh": "ecb3fcad65c29191b439ba4d90c361df8d40f31d8cfb3afff6161f8f6a312e38",
+    "scripts/reports.sh": "67ea9bcf2e0a36986dcd38d95158127aad9c0ad0bccf8682f9d51fa5466d1ea9",
+    "scripts/run.sh": "5c5a4ec2ed69d95a8198ef2ae7c9d505ac6d4bc6083c831a4e07e08098e0719f",
+    "scripts/scenarios.sh": "806103059f5d85680bdfa59a32e148c0571ccaf9549aa3cb6e9bffc4c0ad4369",
+    "scripts/setup.sh": "1d729997ad775dec204909361a0b656ec6be3d701aefabc054b26bc2e8f040b6",
+    "scripts/snmp.sh": "9c845d54d9e299b0224ce8cd623d36f06e723d915eb31e9789de98115f6355df",
+    "scripts/start.sh": "02ab6b0608a24014be8d388775a147a73fec89bb91a195752fcb8b9303311fdf",
+    "src/network_monitor/__init__.py": "73c70221366972a8ead751a4f23955ea2b5e9ed5cc4e2f4a25fef2371db6c106",
+    "src/network_monitor/__main__.py": "f68adc9c546933710f799a649bb2e1bc01a6531e8f60d3148e3872f67e226c16",
+    "src/network_monitor/config.py": "94ed49d33fa0fd0056038932154edaddbbb612af061aaf923738d0cfa759626f",
+    "src/network_monitor/demo_command.py": "1839ad625dc61bfa29b726f571acb89ccb6b970069a11a44b34996a94a8542e3",
+    "src/network_monitor/dns_command.py": "8160526fbef83a2e499be870121de94a60bd1b4340bec421255b7f7d4410d880",
+    "src/network_monitor/doctor_command.py": "66117943cff1e2adbd9b0bb3eec136103167c03aece1456883774c504781b899",
+    "src/network_monitor/ftp_command.py": "140f14bbf184ecd5db617d2be01bba8f42c73bf1c49df39aa5a7acdadb6c6e32",
+    "src/network_monitor/history_command.py": "437593b75d2c3e9e5d9b9d7c01fbf85cbbf24229bf826b4c7b51242562ce8234",
+    "src/network_monitor/lab/__init__.py": "bc469cf86cd85b60d870a1eb386f38a2d332f7489d151bc4a46fa173e16c7fb6",
+    "src/network_monitor/lab/__main__.py": "61abaea633aeae6ab7065671e3f247a5504813f43826efc3751f1ec2118d144a",
+    "src/network_monitor/lab/base.py": "79b03a178b6bc997e7f81b0b0e9c2e5af6bd0755431a22af7f3a084d0ecb55f8",
+    "src/network_monitor/lab/command.py": "f7b38340f90d839c74068e5e6276949b4d32526528a18e3732330e0d00370636",
+    "src/network_monitor/lab/config.py": "da07913eadb12ef33521120db33bce8d34004070ac951158292a4bb6e23afde6",
+    "src/network_monitor/lab/control.py": "1ecbbd7480107bdebffced6396b2921686339b4072f40def76ac2b9375dddbea",
+    "src/network_monitor/lab/dns.py": "49ae274fe7931fa0b664e5f82805e391f7805728d37ce1c0d336a0ea3231ce4c",
+    "src/network_monitor/lab/ftp.py": "9128fc9201f0af415338ac7f4988ed6cc262d36a06e8d69b1f159b53a6102dbc",
+    "src/network_monitor/lab/runtime.py": "581f673e02dea6bf4756dd7edd5e72b6250f79b69243172d6a86be8e5f9b720f",
+    "src/network_monitor/lab/smtp.py": "20210f8fcb7a900d1c1ccc5a146a6bc8bf23825dac9705b91154c99425863341",
+    "src/network_monitor/lab/snmp.py": "c9bc3d9631d38a2032df6956232e74269141afbf3125062c560706ddfafbff44",
+    "src/network_monitor/lab/supervisor.py": "301162153dda2b3605da7c98379281a73f3c0a8b48489a8c7477e2100cec01b2",
+    "src/network_monitor/lifecycle.py": "6397bd6c5c201f8dd8a52bc9f295ab4a0ad3afd3a21c9f7deee45ac1a2c43d68",
+    "src/network_monitor/monitor_command.py": "f3e1709df98ec83b463e873684299d68acef722f12824845bbe74954b87632cf",
+    "src/network_monitor/monitoring/__init__.py": "cb89a7d3f092e5c247d15fc8588f4d81a85c85156e22c071ec07199e4a1b7e63",
+    "src/network_monitor/monitoring/coordinator.py": "25601f8e678f3eefb32c9d14ac9f7fb9109ea2cb3df9c890fc7b8abbbccbc6f8",
+    "src/network_monitor/monitoring/resolution.py": "67545c61a3bc9de95d24928061ad748cdcd45b17c95b1b749c882b95c8e37883",
+    "src/network_monitor/monitoring/service.py": "30a2f41d2ddb41c12bbd4b86db07cb0dc42595070cde4910c34965d218a61e05",
+    "src/network_monitor/notification_command.py": "1cec8889fbb82367fa81eabdfa5c94038cf177dcffff6f018dafb5c2d771f68f",
+    "src/network_monitor/notifications/__init__.py": "74cab5dd8e2285f264916132fc9f7f7fa19058f506cb712b486259df85fa7876",
+    "src/network_monitor/notifications/delivery.py": "9eb275a274ec9f79f4668f8badea2f01de107f4c16cf03fb867c57115d5d0919",
+    "src/network_monitor/protocols/__init__.py": "f1988cb6738cda45cbfeee5bafb794f088d13ea00fdf267fed8db49b2471afa7",
+    "src/network_monitor/protocols/dns.py": "780f955f0891a8ab909f2c76d2f287e3ddebf328bd58d914f2de63368b347d4c",
+    "src/network_monitor/protocols/ftp.py": "2e90919d14cd760d9886d83d23c88b5999e364e32d2555ff159e5f9597df97a0",
+    "src/network_monitor/protocols/smtp.py": "350781701ea8e215665fe200a01e6a3c7ce958548bc146ded6f4510aa7a06eed",
+    "src/network_monitor/protocols/snmp.py": "f967a864c44890ce25aba24f1ffb66e1f676bc184cb236ed0430daacc8f70fc5",
+    "src/network_monitor/report_command.py": "c93ab5a53d685045b81e12a098bd376c8d57ba199686fbd936c22fd151aa0d62",
+    "src/network_monitor/reports/__init__.py": "5a30737982cb14102eebb0864dfab647369aac3e2af79acada9c204dd0af3658",
+    "src/network_monitor/reports/service.py": "ceaa317565a922daeacf70076f10b5e8c2662fccfe8c14dd47d8cfbb7b786b48",
+    "src/network_monitor/runtime.py": "3a1337c6a9947aa8cbadc9b4c8de7215ca65c09246ae0062816e25547d6b89f7",
+    "src/network_monitor/server_command.py": "55c555f9a742317c441804642c37e54e8c78b950a9d760c2cb6f0956baf68189",
+    "src/network_monitor/snmp_command.py": "5c2a24f29c7612783f73880eddb083a3ff6bc1a8341e80cf382c8c50372cb966",
+    "src/network_monitor/start_command.py": "66f589d633fe3cbfaad271c4f6600eb895f21d635b8888b857b1aa5f7aadca33",
+    "src/network_monitor/storage/__init__.py": "c83e42cd0507221fb8abe6355319b84d4266115dde6c4a235dc870dc36621c61",
+    "src/network_monitor/storage/administration.py": "c4716c28a89934375068751d93ea94188ace79291bf3cb4bb4bffe39e1985182",
+    "src/network_monitor/storage/devices.py": "d1a63706aec19ecbe8f2943f7271ef7ac44d4e126ab683d78aac3d39a5c99d31",
+    "src/network_monitor/storage/jobs.py": "881d13bb0642544eefcdfa4a68d1136f0f9514fc6843f9ec263d095e293fd4d0",
+    "src/network_monitor/storage/monitoring.py": "69d0b9349750963316c066583dd682806329625122c2cf91032dbf367ca37c56",
+    "src/network_monitor/storage/notifications.py": "0e3c4cb09b94dd4d8eb98ad3d08cd7ddaddf7f0b30dba3ea31d8a1206b452a2b",
+    "src/network_monitor/storage/reports.py": "af177d984ee695fc465f651ca51942780932d7467dcdccfa96e5f648416d4a46",
+    "src/network_monitor/storage/schema.py": "8758ab0ad663a3e75867ddc829f023b95202d6530770f04794770aee845c8885",
+    "src/network_monitor/web/__init__.py": "4f52650026f3acb986e3a2dbc30be8e38408e4539ef3f24b80e1fd5e402f9d77",
+    "src/network_monitor/web/dns_jobs.py": "fd23b7f627569037ad6fe80e9dcc97753b087a5c82b9395b161b2ad2ddadbb61",
+    "src/network_monitor/web/http.py": "fa8995edebc0e0a80cd0689a5995cb100f1542e83170fdb7719d34c8ad6b9778",
+    "src/network_monitor/web/server.py": "d9ba6b4f9c902aef321e240112246b05767c3007f3a5e31d022b178e7a4ae9be",
+    "src/network_monitor/web/static/app.css": "71ffdcbc4f9d8583a37091fad594b118ba35aec6a0aa5d660b35f92200d9447c",
+    "src/network_monitor/web/static/app.js": "eacf8bbc5872bf65bf27532e910a2f34ccd01c3e83f6b2c01b348dcf8c0224b7",
+    "src/network_monitor/web/static/index.html": "3ac8793f521d0400b9906e074af676cae98cb01077a059994a60b81d0bf65a43",
+    "tests/acceptance/__init__.py": "f8c961906a43c3f01fd94527af47022eccfa6f0efb299d9d4d04f4de332993be",
+    "tests/acceptance/conftest.py": "ff2399a960017c428317497989a3603df2e7dda5c42a5e15beb09aa561916534",
+    "tests/acceptance/helpers.py": "c4ecefbe95041f8aec4ec332d937c7e8c4eaffdc96c5faaab9019c2e0df06a1a",
+    "tests/acceptance/reporting.py": "74831e7f5d738bc7bd7932f36502e0aef1ed00f698606c16f8d7eed4b1eab19c",
+    "tests/acceptance/test_python_lab.py": "e92e017be1992a8e1d5780965e07f21454e932644cd01220f48e92e63d0e14f5",
+    "tests/acceptance/test_reporting.py": "28075474e596f37694334633911761ae9f5d87d15e1a5f6f7f5e062f2ba43cfb",
+    "tests/acceptance/test_scenarios.py": "ddff171cab97c6e56fd05c249fa981b62ad642d1e7bc7384853d3b4faac92a64",
+    "tests/conftest.py": "8dcd7df6a9c0ddd79eed3e1ec65e8dc2a3649558de0ab880eed6a9148380f3e3",
+    "tests/test_administration_api.py": "83ae04478b95df626a16cd48cd76912b1bdb30b1ed41fd617fd5fadc0ca7294c",
+    "tests/test_config.py": "99c210da054d177e4e75173f93d908ecd797cc5b4730ebc844c7baece98871af",
+    "tests/test_coordinator.py": "42a8bf35dc2fd7ac47a31ed3a3646aaf38bc00977d91fca231fb0565b9514cec",
+    "tests/test_dns.py": "ca8004b83dfa378b9f4936339478ff04557568cc4312931814f2100ef7552391",
+    "tests/test_ftp.py": "1e4557c0bab7fd19ed064509c4c261e2edb69c92d144644bb478521828cf352e",
+    "tests/test_lab.py": "2b9434f18abc7168bd7f45cecd8000c75265adffa64bd18cdf7732685d9b5036",
+    "tests/test_lab_control.py": "0d3bc404359b02d85f3040fa6b68202cccf3d8898cbaf5cc88fb4991d4a94c38",
+    "tests/test_lifecycle.py": "0c15e1fc70954425370ea7f74d52648756efe622752afb94372f895d9e360e32",
+    "tests/test_monitoring_storage.py": "014b148c75b4783f8f259f388e0acfa70da6bd801b3c52b5273f7aee5bd4e1eb",
+    "tests/test_operations.py": "8cf977443074463b118eda18176ee9ec7fd7631b13dbce6f519e51a2cce4aeb2",
+    "tests/test_reports.py": "f2c96886bc261439bb394109b22e8ec88c6ddeb442a0a5cf0389b3c9fc42baf5",
+    "tests/test_scripts.py": "dcc41c1bf2ab5681b1c557fc2fe6351117aa7b437d461a3f4c0fcb619406c70b",
+    "tests/test_server.py": "346b97b1af691fecfba5f1d81eb40cfde0e90a6be9d5d33064b7904e98c01df3",
+    "tests/test_smtp.py": "6f39a71d06fe2bed8ec0107fdaba1b14fc42fa6935904b429f63437ded7157df",
+    "tests/test_snmp.py": "15ab753a6603004273e9ce3bb66bdfeb89b08bb5f55d45a464fe4a3ea0ad7b85",
+    "tests/test_workflow.py": "82c4c35d22bcdb790c15a1ad070c7c402581f995bc9eacb195ea405990661fb3"
+  },
+  "limitations": [
+    "Validación realizada en macOS/Python 3.14.6; Python 3.11, Linux y Windows no se ejecutaron en esta comprobación.",
+    "La ruta de aplicación se probó con PATH limitado al venv; la suite completa usa Bash para probar envoltorios opcionales.",
+    "El clon contiene un snapshot temporal del código final; el informe de resultados y su explicación se agregaron posteriormente."
+  ]
+}

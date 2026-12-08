@@ -2,9 +2,10 @@
 
 [Inicio](../README.md) · [Implementación](implementation-guide.md) · [Protocolos](protocols.md)
 
-La aplicación Python se ejecuta en el anfitrión; DNS, el agente SNMP, SMTP y FTP son
-servicios externos. HTTP y FTP usan sockets directos. PySNMP, dnspython y smtplib
-implementan los intercambios restantes sin sustituir la arquitectura concurrente.
+HTTP y el laboratorio se ejecutan en procesos Python separados. El supervisor proporciona
+DNS, un agente SNMP con métricas reales del anfitrión, SMTP persistente y FTP. También se
+pueden configurar servicios remotos con `start --no-lab`. HTTP y FTP usan sockets directos;
+PySNMP, dnspython y smtplib implementan los clientes restantes sin sustituir la concurrencia.
 
 ## Componentes y flujo integrado
 
@@ -17,18 +18,18 @@ flowchart LR
     J --> W[Trabajadores de monitoreo]
     W --> D[DNS: dnspython]
     W --> N[SNMP: PySNMP]
-    D --> DS[DNS externo]
-    N --> NS[Agente externo]
+    D --> DS[DNS Python o remoto]
+    N --> NS[Agente Python o remoto]
     W --> T[Transacción de observación y estado]
     T --> DB
     DB --> O[Cola persistente de notificaciones]
     DB --> R[Cola persistente de reportes]
     O --> M[Trabajador SMTP]
-    M --> MS[SMTP externo]
+    M --> MS[SMTP Python o remoto]
     R --> G[JSON inmutable y archivo local]
     G --> O
     G --> F[Cliente FTP pasivo con sockets]
-    F --> FS[FTP externo]
+    F --> FS[FTP Python o remoto]
     DB --> H
 ```
 
@@ -46,7 +47,38 @@ de reportes usa SQLite, sin leer del FTP ni esperar operaciones de red externas.
 Las consultas DNS solicitadas desde el panel tienen una cola independiente, acotada y
 temporal. Sus resultados no son tareas persistentes de monitoreo.
 
-## Atención de conexiones
+## Supervisión del laboratorio
+
+El laboratorio tiene un ciclo de vida propio, independiente de los clientes HTTP:
+
+```mermaid
+flowchart LR
+    C[CLI Python: start y lab] --> L[Bloqueo de operación y verificación de instancia]
+    L --> S[Supervisor en otro proceso Python]
+    S --> D[DNS UDP/TCP: dnspython y socketserver]
+    S --> N[SNMP UDP: PySNMP y psutil]
+    S --> M[SMTP TCP: aiosmtpd]
+    S --> F[FTP TCP pasivo: sockets]
+    M --> E[EML y sobres en data/lab/mail]
+    F --> R[Archivos en data/lab/ftp]
+    S --> O[Estado privado y registros con rotación]
+```
+
+El supervisor posee un bloqueo del sistema operativo y publica su estado después de
+comprobar los servicios con los clientes reales. El control usa un socket local, token e
+ID de instancia; el PID se verifica junto con su fecha de creación. Las credenciales se
+transmiten al proceso hijo por stdin y no se escriben en el estado ni en argumentos.
+
+`start` conserva la identidad del laboratorio que creó. Al cerrar o fallar HTTP, solicita
+su cierre por el canal de control; un laboratorio previo se conserva. Un vigilante cierra
+HTTP si el laboratorio deja de responder. Un fallo parcial de arranque cierra los servicios
+de ese intento. `lab stop` es repetible y conserva correos, archivos y registros.
+
+DNS usa hilos acotados para conexiones; SMTP y SNMP tienen bucles de eventos propios;
+FTP limita clientes, transferencias y puertos pasivos. Estos mecanismos del laboratorio
+no sustituyen las dos modalidades HTTP descritas a continuación.
+
+## Atención de conexiones HTTP
 
 ```mermaid
 flowchart TD

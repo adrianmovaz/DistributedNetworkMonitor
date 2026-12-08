@@ -14,7 +14,7 @@ los trabajadores de monitoreo y el almacenamiento.
 Requiere Python 3.11+ con `pip`/`venv`. La aplicación y los cuatro servicios del laboratorio
 se ejecutan con Python. La instalación inicial puede descargar paquetes.
 Crea el entorno con `python -m venv .venv` y actívalo con `source .venv/bin/activate`
-en macOS/Linux o `.venv\Scripts\Activate.ps1` en PowerShell. Desde la raíz del repositorio:
+en macOS/Linux o `.\.venv\Scripts\Activate.ps1` en PowerShell. Desde la raíz del repositorio:
 
 ```bash
 python -m pip install ".[lab]"
@@ -134,7 +134,8 @@ del laboratorio, detenla y vuelve a iniciarla.
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
 | [Arquitectura](docs/architecture.md) | Diagramas, sincronización, persistencia y cierre |
-| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, servicios, supervisor y validación integrada de fase 4 |
+| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, fases de migración y validaciones de entrega |
+| [Validación desde clon limpio](docs/phase5-validation.json) | Instalación aislada, arranque nativo, demo, reinicio y 384 pruebas |
 | [Guía de implementación](docs/implementation-guide.md) | Módulos, estados, reintentos y pruebas |
 | [Protocolos](docs/protocols.md) | Mensajes HTTP/FTP/SNMP/SMTP/DNS, OID y errores |
 | [Requisitos y evidencias](docs/requirements.md) | Correspondencia con el PDF y comparación de modalidades |
@@ -149,11 +150,12 @@ src/network_monitor/
   monitoring/              Resolución, observaciones y coordinador acotado
   storage/                 SQLite, migraciones, tareas y colas persistentes
   protocols/               Clientes DNS, SNMP, SMTP y FTP
+  lab/                     Servicios Python, supervisor, registros y correo local
   notifications/, reports/ Trabajadores de entrega y generación de reportes
 scripts/                   Automatización Bash; utilidades en lib/common.sh
-infra/, compose.yaml       Configuración Docker anterior; retirada pendiente de fase 5
 tests/                    Pruebas; acceptance/ contiene los diez escenarios
 evidence/objective-12/     Evidencia histórica verificable
+evidence/python-lab-phase4/ Aceptación con servicios controlados y operativos
 docs/                     Guías en español
 ```
 

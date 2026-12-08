@@ -27,8 +27,10 @@ los deja en la cola para esos procesos o para este comando. Los incidentes y sus
 notificaciones se guardan juntos. Un error SMTP conserva el incidente.
 SMTP_MAX_ATTEMPTS limita los intentos; SMTP_RETRY_DELAY es la espera inicial con
 retroceso exponencial. Los errores SMTP 5xx no se reintentan automáticamente.
-El laboratorio recibe correo en SMTP_HOST/SMTP_PORT y lo muestra en Mailpit
-(http://127.0.0.1:8025). No se configura autenticación ni TLS en este laboratorio.
+El laboratorio recibe correo en SMTP_HOST/SMTP_PORT y conserva mensajes EML.
+Consúltalos con python -m network_monitor --env-file .env lab mail list
+y python -m network_monitor --env-file .env lab mail show ID.
+No se configura autenticación ni TLS en este laboratorio.
 Sender/destinatario se fijan en el primer intento. La entrega es al menos una vez:
 un fallo después de la aceptación SMTP puede duplicar correo con el mismo Message-ID.
 list/retry no necesitan SMTP activo. send requiere acceso al servidor configurado.

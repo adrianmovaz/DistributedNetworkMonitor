@@ -4,6 +4,7 @@ import json
 import os
 import re
 import select
+import shlex
 import shutil
 import signal
 import socket
@@ -25,10 +26,11 @@ def script_project(tmp_path):
     shutil.copy(ROOT / ".env.example", root)
     interpreter = root / ".venv/bin/python"
     interpreter.parent.mkdir(parents=True)
+    # Kernel shebangs cannot quote interpreter paths and have short length limits.
+    launcher = "#!/bin/sh\n" + f"'''exec' {shlex.quote(sys.executable)} \"$0\" \"$@\"\n' '''\n"
     # Keep real Python/configuration behavior; replace only dependency installation.
     interpreter.write_text(
-        f"#!{sys.executable}\n"
-        "import os, sys\n"
+        launcher + "import os, sys\n"
         "if sys.argv[1:3] == ['-m', 'pip']:\n"
         "    sys.exit(0)\n"
         f"os.execv({sys.executable!r}, [{sys.executable!r}, *sys.argv[1:]])\n"
@@ -38,8 +40,7 @@ def script_project(tmp_path):
     commands.mkdir()
     docker = commands / "docker"
     docker.write_text(
-        f"#!{sys.executable}\n"
-        "import json, os, sys\n"
+        launcher + "import json, os, sys\n"
         "with open(os.environ['DOCKER_CALLS'], 'a') as output:\n"
         "    output.write(json.dumps(sys.argv[1:]) + '\\n')\n"
         "if sys.argv[1:] == ['info']:\n"

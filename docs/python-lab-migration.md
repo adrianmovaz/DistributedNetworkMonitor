@@ -4,9 +4,12 @@
 
 ## Estado y alcance
 
-Fases 1 a 4 completadas: diseño, servicios Python, supervisor, arranque y aceptación integrada.
-La fase 5 está pendiente. El arranque principal y los scripts ya utilizan Python;
-los archivos Docker anteriores se conservan hasta su retirada en fase 5.
+Las cinco fases están completadas: diseño, servicios Python, supervisor, aceptación y entrega.
+Se retiraron los archivos Docker anteriores y se actualizaron las guías operativas.
+La instalación y el arranque se verificaron desde un clon limpio con un entorno virtual nuevo.
+
+Las secciones de diseño y resultados anteriores conservan la historia de la migración.
+La operación vigente se describe en [instalación y uso](installation-and-usage.md).
 
 El objetivo es ejecutar la plataforma y sus servicios de laboratorio con Python y sus
 librerías, sin Docker, Compose, Mailpit, dnsmasq o Net-SNMP instalados. Se mantiene Python
@@ -32,7 +35,10 @@ La autorización de servidores externos permite interpretar la restricción FTP 
 referida al cliente entregado. Se elige implementar también el servidor con sockets para
 evitar depender de esa interpretación. Esto ajusta la propuesta inicial de pyftpdlib.
 
-## Inventario de impacto
+## Inventario inicial de impacto (fase 1)
+
+Esta tabla conserva el diagnóstico inicial y las decisiones por fase; no describe
+dependencias actuales. Los archivos Docker enumerados se retiraron en fase 5.
 
 | Ubicación | Situación actual | Cambio previsto |
 | --- | --- | --- |
@@ -297,7 +303,7 @@ python -m network_monitor.lab --env-file .env
 El último comando ejecuta los cuatro servicios en primer plano y muestra sus direcciones.
 Ctrl+C solicita el cierre de todos ellos. No inicia HTTP. En otra terminal se pueden usar
 los comandos existentes `doctor`, `dns`, `snmp`, `ftp`, la demo y el servidor HTTP.
-Se debe detener el laboratorio Docker antes de ejecutar el nuevo con los mismos puertos.
+Durante la transición de fase 2 se debía detener el laboratorio anterior para reutilizar sus puertos.
 La validación no inicia servicios ni crea datos. Los servicios escuchan en IPv4 local;
 el registro AAAA es consultable, pero no implica una escucha IPv6.
 
@@ -412,8 +418,8 @@ los identificadores hexadecimales devueltos por `list`.
 Los envoltorios `lab.sh`, `logs.sh` y `start.sh` delegan en la CLI Python y admiten
 `--env-file RUTA`. Para laboratorio/registros usan `.env.example` si no hay `.env`.
 `check.sh --with-lab-config` valida el laboratorio Python; no invoca Compose.
-Se retiraron los helpers Docker de `scripts/lib/common.sh`. Los archivos de infraestructura
-anteriores y la revisión completa de las guías históricas quedan para fase 5.
+Se retiraron los helpers Docker de `scripts/lib/common.sh`. La retirada de los archivos
+anteriores y la revisión completa de las guías se documentan en fase 5.
 
 ## Validación de fase 3
 
@@ -502,5 +508,43 @@ Resultado de cierre: 384 pruebas aprobadas en la suite completa, además de Ruff
 dependencias, enlaces locales y sintaxis de los 17 archivos Bash. Se actualizó el paquete
 instalado y se verificaron recepción SMTP, reinicio inmediato en los mismos puertos,
 persistencia del correo y registros del supervisor desde una carpeta externa sin
-`PYTHONPATH`. La retirada de la infraestructura Docker y la revisión final desde un clon
-limpio quedan para fase 5.
+`PYTHONPATH`. La retirada de la infraestructura y la comprobación de entrega se documentan
+en la fase 5.
+
+## Cierre de entrega: fase 5
+
+Se retiraron `compose.yaml`, `.dockerignore`, los dos Dockerfiles y las configuraciones
+de dnsmasq/Net-SNMP. La carpeta `infra/` ya no forma parte del repositorio. Se actualizaron
+README, instalación, arquitectura, implementación, protocolos, resumen y referencia de
+scripts para describir los servicios Python, el correo EML y la CLI. Los envoltorios Bash
+permanecen opcionales; el detector de invocaciones Docker de las pruebas es un ejecutable
+simulado y no utiliza el motor ni su CLI reales.
+
+El [informe de validación](phase5-validation.json) registra 34 comprobaciones realizadas
+desde un clon Git limpio de un snapshot temporal de los cambios finales. Se creó un
+entorno virtual nuevo y se instaló `.[dev,lab]` normalmente, con el sitio de usuario
+deshabilitado. La aplicación importada procede del paquete del nuevo venv. El informe
+y este resumen se añadieron después de probar el código; las huellas de sus 100 archivos
+de código/configuración identifican exactamente la versión validada.
+
+La ejecución nativa se realizó desde una carpeta externa, con el clon y el intérprete
+en una ruta larga con espacios. `PYTHONPATH` estaba ausente y el `PATH` contenía solo el
+directorio del venv, sin ejecutables Bash ni Docker. Pasaron validación de configuración,
+inicio y reutilización del laboratorio, diagnóstico de servicios, registro/monitoreo HTTP
+en `threaded` y `select`, consulta de mensajes y registros, parada y reinicio.
+
+La demo instalada confirmó `up → down → up` en ambos modos: ocho correos y cuatro reportes
+verificados por FTP/HTTP en total. Doce archivos de correo/FTP conservaron su contenido
+tras reiniciar. Los 14 archivos del manifiesto histórico y los 185 de fase 4 conservaron
+sus hashes después del clon. Se confirmó que `scripts/lib/common.sh` está versionado.
+
+El clon limpio pasó las 384 pruebas, Ruff, formato y `pip check`; su árbol Git quedó limpio
+al terminar, con el entorno y los datos de ejecución ignorados. La suite completa usa Bash
+para probar los envoltorios opcionales; esa comprobación se hizo separada de la ejecución
+nativa de la aplicación. La preparación de esos tests se corrigió para lanzar un intérprete
+en rutas largas o con espacios, sin depender de un shebang con la ruta completa de Python.
+
+Se validó macOS con Python 3.14.6, dnspython 2.9.2, PySNMP 7.1.35, aiosmtpd 1.4.6,
+psutil 7.2.2, pytest 9.2.0 y Ruff 0.17.6. Python 3.11, Linux y Windows siguen pendientes
+de ejecución específica. Las dependencias conservan los rangos declarados; el informe
+registra las versiones efectivamente resueltas para esta entrega.

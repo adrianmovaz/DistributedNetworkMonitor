@@ -27,9 +27,14 @@ Esta guía describe el código implementado. Para instalar y ejecutar usa
 | `notifications/delivery.py` | Entrega SMTP y trabajador de notificaciones |
 | `reports/service.py` | Generación inmutable, publicación local, subida y verificación FTP |
 | `*_command.py` | Adaptación de operaciones a JSON/códigos de salida; diagnóstico y demo |
+| `server_command.py`, `start_command.py` | Ejecución HTTP, señales, diagnóstico previo y propiedad del laboratorio al cerrar |
+| `lab/config.py`, `lab/runtime.py` | Validación de listeners locales y composición de los cuatro servicios |
+| `lab/dns.py`, `snmp.py`, `smtp.py`, `ftp.py` | Servidores reales Python, métricas del anfitrión y persistencia de archivos/correos |
+| `lab/control.py`, `lab/supervisor.py` | Bloqueos de instancia, identidad de procesos, control autenticado y registros |
+| `lab/command.py` | Administración de servicios y consulta local de registros/correos |
 
 [`scripts/lib/common.sh`](../scripts/lib/common.sh) centraliza la raíz del checkout,
-intérprete, validaciones de entorno y Compose. Los scripts públicos conservan las rutas
+intérprete y validaciones de entorno. Los scripts públicos conservan las rutas
 de usuario y delegan el trabajo de aplicación a la CLI Python.
 
 ## De una petición a una observación
@@ -123,7 +128,7 @@ inesperadas se aíslan como 500, sin exponer detalles internos en la respuesta.
 
 `doctor_command.py` consulta servicios en paralelo sin crear registros ni enviar mensajes.
 Su modo `--validate-only` permite a `start.sh` rechazar argumentos/configuración antes de
-iniciar contenedores. `--with-http` comprueba también el servidor activo y su modalidad.
+iniciar servicios. `--with-http` comprueba también el servidor activo y su modalidad.
 
 `demo_command.py` crea datos exclusivos por ejecución y modalidad. Su relay UDP local
 reenvía bytes al agente IPv4 configurado sin inventar respuestas; un `Event` activa la
@@ -142,11 +147,16 @@ si una entrega no termina. Las señales cierran servidor y relay, guardando un r
 | `test_lifecycle.py` | Limpieza independiente ante fallos de inicio/cierre |
 | `test_config.py`, `test_scripts.py`, `test_operations.py` | Configuración, rutas, automatización, diagnóstico, demo y señales |
 | `acceptance/test_scenarios.py` | Diez escenarios del PDF en las dos modalidades |
+| `test_lab.py`, `test_lab_control.py` | Interoperabilidad, límites, supervisor, autenticación, reinicio y cierre |
+| `acceptance/test_python_lab.py` | Diez escenarios con el supervisor operativo y cuatro comprobaciones de reinicio/límites |
+| `acceptance/test_reporting.py` | Cobertura y teardown obligatorios para declarar evidencia completa |
 
-La suite completa contiene **312 pruebas** y usa servicios locales de prueba con tráfico
-real. Ejecuta `scripts/check.sh --with-lab-config` para sintaxis Bash, Ruff, `pip check`,
-pytest y validación Compose. Para regenerar evidencias usa `scripts/scenarios.sh`.
-Los contenedores y la presentación humana requieren ejecución aparte.
+La suite completa contiene **384 pruebas**. La aceptación cubre servicios controlados y
+el supervisor operativo con tráfico TCP/UDP real. Ejecuta `python -m pytest -q`,
+`python -m ruff check .`, `python -m ruff format --check .` y `python -m pip check`.
+En Bash, `scripts/check.sh --with-lab-config` agrega sintaxis de los envoltorios y validación
+del laboratorio. Para evidencia nueva usa `python -m pytest -q tests/acceptance --evidence-dir RUTA`.
+La presentación humana requiere demostrar y explicar las operaciones.
 
 Al extender una operación que accede a red, mantén sus límites de tiempo/tamaño,
 separación de almacenamiento y semántica de errores. Si cambias un estado o recurso,

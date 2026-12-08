@@ -201,7 +201,7 @@ usar compresión de etiquetas en el mensaje.
 | Tipo/condición | Interpretación y manejo |
 | --- | --- |
 | A | Direcciones IPv4; se usan para nombres de dispositivos y del servidor FTP |
-| AAAA | Direcciones IPv6; disponibles para consulta, aunque el agente Docker está en IPv4 |
+| AAAA | Direcciones IPv6 consultables; el agente local escucha en IPv4 |
 | MX | Preferencia y nombre del servidor de correo; consultar MX no configura automáticamente el envío SMTP |
 | CNAME | Nombre canónico seguido por el resolvedor |
 | NXDOMAIN | El nombre no existe; error `nxdomain` |
@@ -224,13 +224,14 @@ scripts/dns.sh missing.monitor.test --type A
 **Evidencia:** escenario 7 guarda A/AAAA/MX válidos, NXDOMAIN, SERVFAIL y timeout, más el
 cambio UDP→TCP del nombre truncado. El caso FTP registra la resolución de
 `ftp.monitor.test`; el monitoreo registra `device.monitor.test`. Estos nombres de la
-prueba controlada no tienen por qué existir en la zona Docker, que proporciona
-`router.monitor.test`, `mail.monitor.test` y `monitor.test`.
+prueba controlada no tienen por qué existir en la zona del laboratorio operativo, que
+proporciona `router.monitor.test`, `mail.monitor.test`, `ftp.monitor.test` y `monitor.test`.
 
 ## Relación con las evidencias
 
 Consulta [requirements.md](requirements.md) para los diez escenarios y métricas.
 El paquete guardado contiene resultados y comandos observados, no todos los bytes de
-cada respuesta ni una captura de red completa. Para la presentación con contenedores,
-ejecuta el laboratorio y `demo.sh`, inspecciona Mailpit y conserva su salida. La explicación
+cada respuesta ni una captura de red completa. Para la presentación, inicia el laboratorio
+con `lab start`, ejecuta `demo` y consulta el correo mediante `lab mail list`/`lab mail show ID`.
+Conserva los archivos de salida. La explicación
 de mensajes, transacciones y sincronización debe acompañar la demostración individual.

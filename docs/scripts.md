@@ -2,21 +2,21 @@
 
 [Inicio](../README.md) · [Instalación](installation-and-usage.md) · [API](api.md)
 
-`setup.sh`, `start.sh`, `lab.sh`, `logs.sh` y `check.sh` ya usan el laboratorio Python.
-Sus opciones actuales están en `--help` y en la [guía de operación de fase 3](python-lab-migration.md#operación-incorporada-en-fase-3).
-Las referencias a Compose de esta guía describen el entorno anterior y se revisarán
-al retirar esa infraestructura en fase 5.
+Estos envoltorios son opcionales. La aplicación y el laboratorio también se administran
+con `python -m network_monitor --env-file RUTA COMANDO`, desde un entorno instalado.
+La preparación sin Bash está en [instalación](installation-and-usage.md).
 
 ## Convenciones
 
 Los 16 scripts públicos están en [`scripts/`](../scripts). Requieren Bash y, salvo las
-operaciones de ayuda y laboratorio, un entorno `.venv` preparado. Cada uno admite
+operaciones de ayuda, un entorno `.venv` preparado. Cada uno admite
 `--help` en español sin necesitar servicios activos. Usan modo estricto de Bash y
 las funciones de [`lib/common.sh`](../scripts/lib/common.sh).
 
 Los comandos de aplicación aceptan `--env-file RUTA` y usan `.env` de la raíz por defecto.
-`setup`, `lab`, `logs`, `check` y `scenarios` tienen sus propias opciones y no aceptan ese
-argumento. Los scripts se pueden invocar por su ruta absoluta desde cualquier directorio,
+`lab` y `logs` también aceptan `--env-file RUTA`; por defecto eligen `.env` y usan
+`.env.example` si falta. `setup`, `check` y `scenarios` tienen sus propias opciones.
+Los scripts se pueden invocar por su ruta absoluta desde cualquier directorio,
 incluido uno con espacios. Cita las rutas con espacios entre comillas.
 
 Una ruta explícita de configuración, archivo local o salida parte del directorio desde
@@ -33,8 +33,8 @@ archivo de configuración. Las variables del proceso tienen prioridad sobre `.en
 | `start.sh` | Arranque completo | Inicia el laboratorio, comprueba servicios y ejecuta HTTP |
 | `run.sh` | Ejecutar HTTP | Abre SQLite, aplica migraciones e inicia trabajadores |
 | `doctor.sh` | Diagnóstico | Consultas de red sin crear base ni enviar correo/archivos |
-| `lab.sh` | Gestionar servicios | Construcción, inicio, consulta y parada de contenedores |
-| `logs.sh` | Diagnosticar laboratorio | Lee registros Docker |
+| `lab.sh` | Gestionar servicios | Inicio, consulta y parada del supervisor Python |
+| `logs.sh` | Diagnosticar laboratorio | Lee y sigue registros locales con rotación |
 | `dns.sh` | Consultar DNS | Resolución sin alterar disponibilidad |
 | `snmp.sh` | Consultar agente | Solo guarda con `--device ID --save` |
 | `monitor.sh` | Monitorear un lote | Tareas, observaciones, incidentes y trabajadores de entrega |
@@ -44,7 +44,22 @@ archivo de configuración. Las variables del proceso tienen prioridad sobre `.en
 | `reports.sh` | Gestionar reportes | Consulta, encola, genera, sube o reactiva entregas |
 | `demo.sh` | Demostración integrada | Datos propios, pérdida de paquetes local, correos y archivos remotos |
 | `scenarios.sh` | Evidencia del PDF | Servicios locales temporales y paquete de evidencias |
-| `check.sh` | Validar el checkout | Sintaxis, estilo, dependencias, pruebas y Compose opcional |
+| `check.sh` | Validar el checkout | Sintaxis, estilo, dependencias, pruebas y configuración del laboratorio |
+
+| Envoltorio | Comando nativo después de `python -m network_monitor --env-file .env` |
+| --- | --- |
+| `start.sh`, `run.sh` | `start` o sin subcomando para HTTP solo |
+| `lab.sh`, `logs.sh` | `lab ACCIÓN`, `lab logs [SERVICIO]` |
+| `doctor.sh`, `demo.sh` | `doctor`, `demo` |
+| `dns.sh`, `snmp.sh`, `monitor.sh` | `dns`, `snmp`, `monitor` |
+| `history.sh`, `notifications.sh` | `history`, `notifications` |
+| `ftp.sh`, `reports.sh` | `ftp`, `reports` |
+
+Las opciones de aplicación se conservan; `--env-file` va antes del subcomando en Python.
+Para pruebas y evidencia se usa `python -m pytest`; estilo con `python -m ruff` y
+dependencias con `python -m pip check`. `lab mail list` y `lab mail show ID` consultan
+el correo recibido, distinto de la cola saliente de `notifications`.
+Las pruebas de los envoltorios requieren `/bin/bash` y se validaron en macOS.
 
 ## Preparación, arranque y operación
 
@@ -55,22 +70,22 @@ scripts/start.sh [--env-file RUTA] [--no-lab] [--wait SEGUNDOS] \
 scripts/run.sh [--env-file RUTA] [--check-config]
 scripts/doctor.sh [--env-file RUTA] [--wait SEGUNDOS] [--with-http] \
   [--validate-only] [--dns-name NOMBRE] [--mx-name DOMINIO]
-scripts/lab.sh {start|stop|status|validate}
-scripts/logs.sh [snmp|dns|ftp|smtp] [--follow] [--tail NUMERO]
+scripts/lab.sh {start|stop|status|validate|serve} [--env-file RUTA]
+scripts/logs.sh [snmp|dns|ftp|smtp] [--follow] [--tail NUMERO] [--env-file RUTA]
 ```
 
 Los corchetes y llaves expresan opciones de la referencia; no se escriben literalmente.
 
 `setup` usa `python3` por defecto, crea/reutiliza `.venv` e instala el proyecto editable
-con `[dev]`. Conserva `.env` y datos. No inicia servicios.
+con `[dev,lab]`. Conserva `.env` y datos. No inicia servicios.
 
-`start` valida antes de iniciar Docker, ejecuta `lab start`, comprueba DNS/SNMP/FTP/SMTP
+`start` valida antes de iniciar el supervisor, ejecuta `lab start`, comprueba DNS/SNMP/FTP/SMTP
 con espera de 30 segundos para reintentos y termina ejecutando HTTP en primer plano.
-`--no-lab` omite Docker y usa los destinos configurados. Los contenedores permanecen
-iniciados al cerrar HTTP o si falla una comprobación posterior a su arranque.
+`--no-lab` usa los destinos configurados sin crear un laboratorio. Al cerrar o fallar HTTP
+se cierra el laboratorio creado por esa invocación; uno que ya existía se conserva.
 
 `run --check-config` valida sin abrir sockets ni crear la base. `run` sin esa opción
-inicia la aplicación con sus trabajadores; no inicia ni comprueba contenedores.
+inicia la aplicación con sus trabajadores; no inicia ni comprueba servicios externos.
 
 `doctor` devuelve un objeto JSON con `status`, `attempts` y `checks`: DNS A/AAAA/MX,
 lectura SNMP, autenticación/LIST FTP y saludo/EHLO/NOOP SMTP. `--with-http` agrega
@@ -79,10 +94,13 @@ configuración sin conectar. Los nombres predeterminados son `router.monitor.tes
 (A/AAAA) y `monitor.test` (MX); cámbialos si usas otro laboratorio.
 `--wait` admite 0–3600 segundos; la última ronda termina según los plazos de cada protocolo.
 
-`lab start` construye/descarga imágenes y usa Compose en segundo plano. `stop` retira
-contenedores y conserva el volumen FTP; el correo de Mailpit es desechable.
-`validate` solo necesita la CLI Compose. `logs` muestra 50 líneas por servicio por defecto;
-`--tail` requiere un entero positivo. `--follow`/`-f` sigue los registros hasta Ctrl+C.
+`lab start` inicia los servicios Python en segundo plano; repetirlo con la misma configuración
+reutiliza la instancia. `serve` los ejecuta en primer plano. `stop` conserva archivos FTP,
+correos y registros. `status` devuelve JSON y código 1 si está detenido.
+`validate` comprueba configuración sin abrir sockets ni crear datos.
+`logs` muestra 50 líneas por servicio por defecto; `--tail` admite 1–10000.
+`--follow`/`-f` sigue registros y cambios de archivo por rotación hasta Ctrl+C.
+La CLI Python permite consultar también `lab logs supervisor`.
 Los registros de la aplicación aparecen en la terminal de `run`/`start`.
 
 ```bash
@@ -202,7 +220,7 @@ scripts/scenarios.sh [--output DIRECTORIO]
 scripts/check.sh [--with-lab-config]
 ```
 
-`demo` requiere servicios configurados ya disponibles; no inicia Docker. Por defecto ejecuta
+`demo` requiere servicios configurados ya disponibles. Por defecto ejecuta
 ambos modos por turnos, con plazo de 30 segundos por etapa (positivo, hasta 3600).
 Las operaciones activas terminan según sus límites de protocolo, por lo que este plazo
 no es una garantía de duración máxima de todo el proceso.
@@ -218,14 +236,15 @@ local/FTP/HTTP. Guarda `summary.json`, `manifest.json` con SHA-256, SQLite y arc
 `--serve` mantiene una sola modalidad abierta tras verificarla; requiere `--mode threaded`
 o `--mode select`. Imprime la URL elegida y termina con Ctrl+C/SIGTERM.
 
-`scenarios` ejecuta diez escenarios en ambos modos con servicios controlados temporales,
-sin Docker ni `.env`. Guarda `index.html`, `evidence.json`, correos EML, reportes y manifiesto
+`scenarios` ejecuta diez escenarios en ambos modos contra servicios controlados y el
+supervisor Python operativo: 40 casos y cuatro comprobaciones de reinicio/límites.
+No utiliza `.env`. Guarda `index.html`, `evidence.json`, EML, sobres, registros y manifiesto
 en `data/evidence/FECHA-PID/`. La comparación repite tres veces 20 solicitudes por cliente
 con 1 y 10 clientes. Una ejecución parcial no cuenta como aceptación completa.
 
 Ambos scripts rechazan directorios de salida existentes. `check` valida Bash, Ruff,
 consistencia de dependencias y la suite completa; `--with-lab-config` agrega la validación
-Compose sin requerir el daemon. No construye imágenes ni comprueba contenedores en vivo.
+del laboratorio Python sin iniciarlo.
 
 ## Códigos de salida
 
@@ -237,7 +256,7 @@ Compose sin requerir el daemon. No construye imágenes ni comprueba contenedores
 | `130` | Interrupción controlada de `monitor`, `doctor` o de una demo aún incompleta |
 
 Cerrar `demo --serve` después de completar el flujo devuelve 0. El servidor HTTP usa
-cierre ordenado al recibir SIGINT/SIGTERM. Los scripts que delegan en Docker, pip o pytest
+cierre ordenado al recibir SIGINT/SIGTERM. Los scripts que delegan en pip o pytest
 pueden propagar otros códigos de esas herramientas; no interpretes todos como errores de argumentos.
 `scenarios` propaga pytest y devuelve error si falta parte de la aceptación. Para automatizar,
 comprueba también el JSON y los estados persistentes, especialmente después de una pasada de entregas.

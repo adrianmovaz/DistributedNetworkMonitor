@@ -1,4 +1,4 @@
-"""Validated application configuration, independent of Docker lab configuration."""
+"""Validated application/client configuration; local listeners are checked separately."""
 
 import math
 import os
