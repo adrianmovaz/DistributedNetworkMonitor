@@ -2,6 +2,10 @@
 
 [Inicio](../README.md) · [Arquitectura](architecture.md) · [Protocolos](protocols.md)
 
+Para ejecutar las pruebas durante la presentación, consulta los
+[escenarios de exposición](escenarios-exposicion.md): preparación, once pasos numerados,
+informes por escenario y envío Gmail opcional.
+
 ## Cómo estudiar esta guía
 
 Las secciones 1–8 preparan el recorrido HTTP, código y semáforo. Las secciones 9–18
@@ -671,10 +675,7 @@ Extracto de `FTPClient.upload_verified`, en [protocols/ftp.py](../src/network_mo
 ```python
 session.store(remote_path, content)
 receipt = session.receive("RETR", remote_path)
-if (
-    receipt.byte_count != len(content)
-    or receipt.sha256 != hashlib.sha256(content).hexdigest()
-):
+if receipt.byte_count != len(content) or receipt.sha256 != hashlib.sha256(content).hexdigest():
     raise FTPIntegrityError("El archivo almacenado no coincide con el original.")
 ```
 
@@ -956,6 +957,7 @@ directorios y pruebas. Esta tabla indica qué pregunta responde cada uno.
 | [python-lab-migration.md](python-lab-migration.md) | Diseño e historia del laboratorio Python | Separación monitor/laboratorio, supervisor y sustitución de infraestructura anterior |
 | [requirements.md](requirements.md) | Correspondencia con requisitos y aceptación | Qué prueba acredita cada requisito y qué evidencia abrir |
 | [expo.md](expo.md) | Guía transversal de preparación oral | Explicar un recorrido y ubicar el código cuando cambie la pregunta |
+| [escenarios-exposicion.md](escenarios-exposicion.md) | Pruebas ejecutables para presentar | Elegir scripts, seguir el orden y explicar las observaciones conservadas |
 
 `phase5-validation.json` es un informe de una validación histórica, no un Markdown
 ni configuración de ejecución. `python-lab-migration.md` incluye decisiones anteriores:

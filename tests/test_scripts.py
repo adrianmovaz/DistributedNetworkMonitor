@@ -87,6 +87,7 @@ def script_project(tmp_path):
         "doctor.sh",
         "demo.sh",
         "start.sh",
+        "expo.sh",
     ],
 )
 def test_help_and_invalid_arguments_need_no_runtime(script_project, script):

@@ -137,6 +137,7 @@ del laboratorio, detenla y vuelve a iniciarla.
 | --- | --- |
 | [Resumen rápido](docs/resumen-ejecutivo.md) | Capacidades, validación y estado de los 14 objetivos |
 | [Guía de exposición](docs/expo.md) | Protocolos, código, sincronización y mapas de documentos, archivos y directorios |
+| [Escenarios de exposición](docs/escenarios-exposicion.md) | Scripts numerados, orden de ejecución, resultados esperados y evidencia para mostrar |
 | [Instalación y uso](docs/installation-and-usage.md) | Preparación, configuración, operación y diagnóstico |
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |

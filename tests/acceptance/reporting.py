@@ -109,6 +109,7 @@ def source_metadata(root):
         path for path in (root / "src").rglob("*") if path.suffix in {".py", ".html", ".css", ".js"}
     ]
     paths += list((root / "tests").rglob("*.py")) + list((root / "scripts").rglob("*.sh"))
+    paths += list((root / "scripts").rglob("*.py"))
     paths += [root / "pyproject.toml", root / ".env.example", root / ".gitignore"]
     packages = {}
     for name in ("pytest", "dnspython", "pysnmp", "aiosmtpd", "psutil"):

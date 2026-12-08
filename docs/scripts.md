@@ -8,10 +8,17 @@ La preparación sin Bash está en [instalación](installation-and-usage.md).
 
 ## Convenciones
 
-Los 16 scripts públicos están en [`scripts/`](../scripts). Requieren Bash y, salvo las
+Los scripts públicos están en [`scripts/`](../scripts). Requieren Bash y, salvo las
 operaciones de ayuda, un entorno `.venv` preparado. Cada uno admite
 `--help` en español sin necesitar servicios activos. Usan modo estricto de Bash y
 las funciones de [`lib/common.sh`](../scripts/lib/common.sh).
+
+Para la exposición se agregan `scripts/expo.sh` y los accesos numerados de
+[`scripts/expo/`](../scripts/expo/). La guía de
+[escenarios de exposición](escenarios-exposicion.md) detalla el orden y las comprobaciones.
+`scripts/expo.sh todos` ejecuta 24 casos operativos aislados; `scripts/expo.sh completa`
+genera aceptación de ambos entornos. Estos accesos no leen `.env` salvo el paso Gmail
+opcional. Su ayuda general funciona sin entorno; los accesos numerados usan `.venv`.
 
 Los comandos de aplicación aceptan `--env-file RUTA` y usan `.env` de la raíz por defecto.
 `lab` y `logs` también aceptan `--env-file RUTA`; por defecto eligen `.env` y usan

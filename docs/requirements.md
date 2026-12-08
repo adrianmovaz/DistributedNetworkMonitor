@@ -29,6 +29,11 @@ Consulta los límites de cada protocolo antes de interpretar sus resultados.
 
 ## Diez escenarios obligatorios
 
+Para mostrarlos en la exposición consulta los
+[scripts numerados y sus resultados esperados](escenarios-exposicion.md).
+Los informes seleccionados de exposición se identifican como tales; no sustituyen
+la comprobación de cobertura de la aceptación completa.
+
 Los implementan [`test_scenarios.py`](../tests/acceptance/test_scenarios.py), con servicios
 controlados, y [`test_python_lab.py`](../tests/acceptance/test_python_lab.py), con el supervisor
 y los servicios reales del paquete. Cada uno se ejecuta con `threaded` y `select`: **40 casos**.
