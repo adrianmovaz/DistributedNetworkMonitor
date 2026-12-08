@@ -4,9 +4,10 @@
 
 ## Estado y alcance
 
-Fase 1: diseño e inventario completados. Las fases 2 a 5 están pendientes.
-Este documento describe el comportamiento objetivo; sus comandos y variables nuevas
-todavía no están implementados. Esta fase no cambia servicios, dependencias ni arranque.
+Fase 1: diseño e inventario completados. Fase 2: servicios Python y ejecución en primer
+plano implementados. Las fases 3 a 5 están pendientes. La interfaz administrativa objetivo
+de este documento corresponde a fase 3; el acceso disponible en fase 2 se explica al final.
+El arranque principal y los scripts existentes siguen utilizando el laboratorio Docker.
 
 El objetivo es ejecutar la plataforma y sus servicios de laboratorio con Python y sus
 librerías, sin Docker, Compose, Mailpit, dnsmasq o Net-SNMP instalados. Se mantiene Python
@@ -71,7 +72,8 @@ componentes; no es una dependencia de Docker y no requiere sustitución automát
 dnspython y PySNMP ya están declarados. Las dependencias nuevas del extra `lab` serán
 aiosmtpd y psutil. Usar el monitor contra servicios externos no exigirá instalar ese
 extra. Se comprobará instalación en Python 3.11 y en la versión del entorno de desarrollo
-antes de elegir rangos; no se instalaron paquetes en esta fase.
+antes de cerrar la compatibilidad. En fase 2 se incorporan rangos aiosmtpd>=1.4.6,<2 y
+psutil>=7,<8, con ejecución verificada en Python 3.14; la ejecución en 3.11 sigue pendiente.
 
 aiosmtpd ofrece controladores de ejecución y un hook `handle_DATA` que recibe el contenido
 del correo. Se utilizará para confirmar recepción después de persistir el mensaje.
@@ -281,3 +283,66 @@ Se extrajo y leyó el texto de las siete páginas del PDF. Se consultaron las AP
 citadas y se verificaron las clases respondedoras en PySNMP instalado.
 No se arrancaron servicios, instalaron dependencias ni ejecutaron escenarios nuevos.
 El cierre de esta fase acredita el diseño, no la implementación o portabilidad futura.
+
+## Ejecución disponible en fase 2
+
+Desde un entorno virtual activado, instala el extra y prepara `.env` desde la plantilla
+si todavía no existe. Conserva un `.env` existente:
+
+```bash
+python -m pip install -e ".[lab]"
+python -m network_monitor.lab --env-file .env --validate-only
+python -m network_monitor.lab --env-file .env
+```
+
+El último comando ejecuta los cuatro servicios en primer plano y muestra sus direcciones.
+Ctrl+C solicita el cierre de todos ellos. No inicia HTTP. En otra terminal se pueden usar
+los comandos existentes `doctor`, `dns`, `snmp`, `ftp`, la demo y el servidor HTTP.
+Se debe detener el laboratorio Docker antes de ejecutar el nuevo con los mismos puertos.
+La validación no inicia servicios ni crea datos. Los servicios escuchan en IPv4 local;
+el registro AAAA es consultable, pero no implica una escucha IPv6.
+
+Los comandos `lab start/stop/status/logs/mail` y el arranque integrado siguen pendientes
+de fase 3. El extra `lab` se agregó en fase 2 porque los servicios lo necesitan para
+ejecutarse y probarse; la adaptación de `setup.sh` sigue pendiente de fase 3.
+Los adaptadores también permiten puertos efímeros para pruebas aisladas; las variables
+de destino de clientes siguen exigiendo puertos explícitos distintos de cero.
+
+Los correos aceptados quedan en `data/lab/mail/ID/message.eml` y su sobre en
+`envelope.json`, publicados juntos mediante renombrado de una carpeta temporal. Los
+reportes recibidos quedan en `data/lab/ftp/`. Ambos sobreviven al cierre. Los subdirectorios
+FTP deben existir previamente; no se implementan comandos de administración de carpetas.
+
+El agente publica los siete OID de sistema y estas columnas de ifTable: índice (1),
+nombre (2), tipo «other» sin clasificación portátil (3), MTU (4), velocidad (5), dirección
+física cuando está disponible (6), estado administrativo cuando el SO entrega flags (7),
+estado operativo (8), octetos recibidos (10), descartes/errores de entrada (13/14), octetos
+enviados (16), descartes/errores de salida (19/20). También expone octetos de 64 bits por
+GET en ifXTable (columnas 6/10). Los índices son propios del agente y estables durante
+su ejecución; no se afirma que coincidan con los índices del sistema operativo.
+La velocidad cero significa desconocida; las limitaciones de psutil y del SO se conservan
+(por ejemplo, contadores no disponibles que el proveedor devuelve como cero). No se
+publican totales de paquetes como si fueran contadores específicos de tráfico unicast.
+El tiempo de actividad corresponde al agente, no al arranque del equipo.
+
+## Validación de fase 2
+
+`tests/test_lab.py` verifica los cuatro servicios reales: diagnóstico con los clientes
+actuales, DNS UDP/TCP y errores, GET/GETNEXT y comunidad SNMP, métricas reales y mapeo de
+contadores, transferencia FTP binaria concurrente con SHA-256, autenticación, rutas y
+enlaces simbólicos, cargas excesivas/interrumpidas, EML y sobre persistentes, fallos de
+escritura, límites SMTP, cierre de conexiones y limpieza ante fallos parciales.
+El test del proceso en primer plano comprueba validación sin efectos y cierre por señal.
+Para ejecutarlos instala `.[dev,lab]`; sin las dependencias opcionales el módulo se omite.
+
+Se verificó ejecución local con Python 3.14.6, aiosmtpd 1.4.6, psutil 7.2.2 y PySNMP
+7.1.32 en macOS. La ejecución en Python 3.11, Linux y Windows permanece pendiente;
+no se afirma que esas combinaciones hayan sido probadas. Esta fase no acredita todavía
+el supervisor de fase 3 ni la aceptación integrada del nuevo laboratorio de fase 4.
+
+Resultado: 28 pruebas nuevas aprobadas y 340 pruebas aprobadas en la suite completa.
+La suite completa se ejecutó en una copia temporal con los servicios y pruebas de esta
+fase y la CLI principal del último commit, preservando una edición concurrente de esa
+CLI en el checkout original. También aprobaron Ruff, formato, dependencias y validación
+del comando instalado. La instalación editable en este equipo requirió quitar la marca
+de archivo oculto de su `.pth`, como ya contempla `scripts/setup.sh` para macOS.
