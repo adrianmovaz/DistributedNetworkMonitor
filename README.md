@@ -119,6 +119,7 @@ Las variables del proceso tienen prioridad. Modificar `.env` no reconfigura Comp
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
 | [Arquitectura](docs/architecture.md) | Diagramas, sincronización, persistencia y cierre |
+| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño de fase 1 y criterios para retirar Docker; implementación pendiente |
 | [Guía de implementación](docs/implementation-guide.md) | Módulos, estados, reintentos y pruebas |
 | [Protocolos](docs/protocols.md) | Mensajes HTTP/FTP/SNMP/SMTP/DNS, OID y errores |
 | [Requisitos y evidencias](docs/requirements.md) | Correspondencia con el PDF y comparación de modalidades |
