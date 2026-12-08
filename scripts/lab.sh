@@ -4,28 +4,37 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/lib/common.sh"
 
 usage() {
     cat <<'HELP'
-Uso: scripts/lab.sh {start|stop|status|validate}
+Uso: scripts/lab.sh {start|stop|status|validate|serve} [--env-file RUTA]
 
-  start     Construir/descargar imágenes e iniciar el laboratorio en segundo plano.
-  stop      Detener y retirar los contenedores conservando el volumen FTP.
-  status    Mostrar el estado de todos los servicios, incluidos los detenidos.
-  validate  Validar Compose sin necesitar el servicio Docker en ejecución.
+  start     Iniciar los cuatro servicios Python en segundo plano; repetible.
+  serve     Ejecutar el supervisor en primer plano hasta Ctrl+C.
+  stop      Detener los servicios; conservar correos, archivos FTP y registros.
+  status    Consultar la instancia verificada; código 1 si está detenida.
+  validate  Validar configuración sin abrir sockets ni crear carpetas.
   -h, --help  Mostrar esta ayuda.
 
-Requiere Docker con Compose v2. start/stop/status requieren Docker en ejecución.
-start necesita Internet si faltan imágenes o dependencias de construcción.
-No inicia la aplicación Python. Usa scripts/logs.sh para consultar registros.
-stop conserva los archivos FTP; el correo de Mailpit es desechable.
-La configuración del laboratorio reside en compose.yaml e infra/, no en .env.
+Requiere scripts/setup.sh. Lee .env o, si no existe, .env.example.
+No inicia HTTP. Usa scripts/logs.sh para consultar registros.
+La configuración se comparte con los clientes mediante .env.
 HELP
 }
 
-[[ $# -eq 1 ]] || usage_error 'Indica una sola acción: start, stop, status o validate.'
-case "$1" in
-    -h|--help) usage; exit 0 ;;
-    validate) require_compose; compose config --quiet ;;
-    start) require_docker; compose config --quiet; compose up -d --build; compose ps --all ;;
-    stop) require_docker; compose down ;;
-    status) require_docker; compose ps --all ;;
-    *) usage_error "Acción desconocida: $1" ;;
-esac
+env_file="$DNM_ROOT/.env"
+[[ -f "$env_file" ]] || env_file="$DNM_ROOT/.env.example"
+action=
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        --env-file)
+            [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || usage_error 'Falta --env-file RUTA.'
+            env_file="$2"; shift 2 ;;
+        start|stop|status|validate|serve)
+            [[ -z "$action" ]] || usage_error 'Indica una sola acción.'
+            action="$1"; shift ;;
+        *) usage_error "Argumento desconocido: $1" ;;
+    esac
+done
+[[ -n "$action" ]] || usage_error 'Indica una acción: start, stop, status, validate o serve.'
+require_python
+require_env "$env_file"
+exec "$DNM_PYTHON" -m network_monitor --env-file "$env_file" lab "$action"

@@ -73,6 +73,9 @@ class SMTPService(AsyncService):
                 except OSError:
                     LOG.warning("No se pudo guardar un correo del laboratorio.")
                     return "451 Mail storage unavailable"
+                LOG.info(
+                    "Correo guardado: %s (%s bytes).", identifier, len(envelope.original_content)
+                )
                 return f"250 Stored {identifier}"
 
         class Protocol(SMTP):

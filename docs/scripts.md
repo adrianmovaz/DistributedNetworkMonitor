@@ -2,6 +2,11 @@
 
 [Inicio](../README.md) · [Instalación](installation-and-usage.md) · [API](api.md)
 
+`setup.sh`, `start.sh`, `lab.sh`, `logs.sh` y `check.sh` ya usan el laboratorio Python.
+Sus opciones actuales están en `--help` y en la [guía de operación de fase 3](python-lab-migration.md#operación-incorporada-en-fase-3).
+Las referencias a Compose de esta guía describen el entorno anterior y se revisarán
+al retirar esa infraestructura en fase 5.
+
 ## Convenciones
 
 Los 16 scripts públicos están en [`scripts/`](../scripts). Requieren Bash y, salvo las

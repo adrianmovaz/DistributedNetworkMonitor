@@ -30,23 +30,6 @@ require_env() {
     [[ -f "$1" && -r "$1" ]] || fail "No se puede leer la configuración: $1. Ejecuta scripts/setup.sh o usa --env-file."
 }
 
-compose() {
-    # El .env de la aplicación no configura el laboratorio.
-    docker compose --project-directory "$DNM_ROOT" --env-file /dev/null \
-        -f "$DNM_ROOT/compose.yaml" "$@"
-}
-
-require_compose() {
-    require_command docker
-    compose version >/dev/null 2>&1 || fail 'Se requiere Docker Compose v2.'
-}
-
-require_docker() {
-    require_compose
-    docker info >/dev/null 2>&1 ||
-        fail 'Docker no está disponible. Inicia Docker Desktop/Engine y comprueba sus permisos.'
-}
-
 validate_service() {
     case "$1" in
         snmp|dns|ftp|smtp) ;;

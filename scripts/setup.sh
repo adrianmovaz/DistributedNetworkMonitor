@@ -6,7 +6,7 @@ usage() {
     cat <<'HELP'
 Uso: scripts/setup.sh [--python EJECUTABLE]
 
-Prepara .venv, instala el proyecto editable y sus herramientas de desarrollo,
+Prepara .venv, instala el proyecto editable, el laboratorio y las herramientas de desarrollo,
 y crea .env desde la plantilla solamente si todavía no existe.
 
 Opciones:
@@ -15,7 +15,7 @@ Opciones:
 
 Ejemplo: scripts/setup.sh --python python3.12
 Requiere Python con pip/venv y acceso a Internet para instalar dependencias.
-Conserva .env, la base de datos y los archivos FTP. No inicia Docker ni el servidor.
+Conserva .env, la base de datos, los correos y los archivos FTP. No inicia servicios.
 Puede repetirse para actualizar dependencias. Un entorno existente se reutiliza.
 HELP
 }
@@ -40,7 +40,7 @@ if [[ ! -e "$DNM_ROOT/.venv" ]]; then
     "$python_command" -m venv "$DNM_ROOT/.venv"
 fi
 require_python
-"$DNM_PYTHON" -m pip install -e "$DNM_ROOT[dev]"
+"$DNM_PYTHON" -m pip install -e "$DNM_ROOT[dev,lab]"
 # Python 3.13+ omite archivos .pth ocultos en macOS. Algunas herramientas de
 # sincronización marcan así el archivo creado por una instalación editable.
 "$DNM_PYTHON" - "$DNM_ROOT" <<'PY'
@@ -73,4 +73,4 @@ except FileExistsError:
     print("Se conserva el archivo .env existente.")
 PY
 "$DNM_PYTHON" -m network_monitor --env-file "$DNM_ROOT/.env" --check-config
-printf 'Entorno preparado. Ejecuta: %s/scripts/run.sh\n' "$DNM_ROOT"
+printf 'Entorno preparado. Ejecuta: %s/scripts/start.sh\n' "$DNM_ROOT"

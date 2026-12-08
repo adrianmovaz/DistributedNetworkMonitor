@@ -114,7 +114,9 @@ def test_protocol_configuration_and_secrets():
 
 def test_check_config_has_no_runtime_side_effects(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("network_monitor.__main__.create_server", lambda _: pytest.fail("Started"))
+    monkeypatch.setattr(
+        "network_monitor.server_command.create_server", lambda _: pytest.fail("Started")
+    )
     env_file = tmp_path / ".env"
     env_file.write_text("FTP_PASSWORD=private-password\n")
     main(["--env-file", str(env_file), "--check-config"])

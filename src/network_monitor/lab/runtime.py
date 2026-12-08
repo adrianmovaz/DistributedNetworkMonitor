@@ -46,8 +46,15 @@ class Laboratory:
                 service = factory(self.settings)
                 self.services[name] = service
                 service.start()
-                LOG.info("Servicio %s disponible en %s:%s", name, *service.address)
+                logging.getLogger(f"network_monitor.lab.{name}").info(
+                    "Servicio disponible en %s:%s", *service.address
+                )
         except BaseException:
+            logging.getLogger(f"network_monitor.lab.{name}").error(
+                "No se pudo iniciar %s en 127.0.0.1:%s; revisa puertos y permisos.",
+                name,
+                getattr(self.settings, f"{name}_port"),
+            )
             self.stop()
             raise
         return self
@@ -57,6 +64,7 @@ class Laboratory:
         for name, service in reversed(tuple(self.services.items())):
             try:
                 service.stop()
+                logging.getLogger(f"network_monitor.lab.{name}").info("Servicio detenido.")
             except Exception as exc:
                 LOG.error("No se pudo cerrar el servicio %s.", name)
                 failures.append(exc)

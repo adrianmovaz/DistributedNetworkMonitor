@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 import socket
 import socketserver
 import threading
@@ -61,7 +62,8 @@ class BoundedServer(socketserver.ThreadingMixIn):
 
 
 class TCPServer(BoundedServer, socketserver.TCPServer):
-    pass
+    # Allow restarting after accepted connections enter TIME_WAIT on POSIX.
+    allow_reuse_address = os.name != "nt"
 
 
 class UDPServer(BoundedServer, socketserver.UDPServer):

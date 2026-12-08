@@ -4,10 +4,9 @@
 
 ## Estado y alcance
 
-Fase 1: diseño e inventario completados. Fase 2: servicios Python y ejecución en primer
-plano implementados. Las fases 3 a 5 están pendientes. La interfaz administrativa objetivo
-de este documento corresponde a fase 3; el acceso disponible en fase 2 se explica al final.
-El arranque principal y los scripts existentes siguen utilizando el laboratorio Docker.
+Fases 1 a 3 completadas: diseño, servicios Python, supervisor y arranque integrado.
+Las fases 4 y 5 están pendientes. El arranque principal y los scripts ya utilizan Python;
+los archivos Docker anteriores se conservan hasta su retirada en fase 5.
 
 El objetivo es ejecutar la plataforma y sus servicios de laboratorio con Python y sus
 librerías, sin Docker, Compose, Mailpit, dnsmasq o Net-SNMP instalados. Se mantiene Python
@@ -215,7 +214,7 @@ SNMP es UDP; SMTP, FTP y datos pasivos son TCP. Las colisiones TCP internas, el 
 HTTP y el rango pasivo se validarán. Un puerto externo ocupado producirá un error claro
 y limpieza parcial, sin elegir silenciosamente otro puerto que los clientes desconozcan.
 
-Interfaz objetivo, todavía no disponible:
+Interfaz disponible desde fase 3:
 
 ```text
 python -m venv .venv
@@ -284,7 +283,7 @@ citadas y se verificaron las clases respondedoras en PySNMP instalado.
 No se arrancaron servicios, instalaron dependencias ni ejecutaron escenarios nuevos.
 El cierre de esta fase acredita el diseño, no la implementación o portabilidad futura.
 
-## Ejecución disponible en fase 2
+## Ejecución en primer plano incorporada en fase 2
 
 Desde un entorno virtual activado, instala el extra y prepara `.env` desde la plantilla
 si todavía no existe. Conserva un `.env` existente:
@@ -302,9 +301,9 @@ Se debe detener el laboratorio Docker antes de ejecutar el nuevo con los mismos 
 La validación no inicia servicios ni crea datos. Los servicios escuchan en IPv4 local;
 el registro AAAA es consultable, pero no implica una escucha IPv6.
 
-Los comandos `lab start/stop/status/logs/mail` y el arranque integrado siguen pendientes
-de fase 3. El extra `lab` se agregó en fase 2 porque los servicios lo necesitan para
-ejecutarse y probarse; la adaptación de `setup.sh` sigue pendiente de fase 3.
+Los comandos `lab start/stop/status/logs/mail` y el arranque integrado se agregaron en
+fase 3. El extra `lab` se agregó en fase 2 para ejecutar y probar los servicios;
+`setup.sh` instala ahora los extras `dev,lab`.
 Los adaptadores también permiten puertos efímeros para pruebas aisladas; las variables
 de destino de clientes siguen exigiendo puertos explícitos distintos de cero.
 
@@ -346,3 +345,93 @@ fase y la CLI principal del último commit, preservando una edición concurrente
 CLI en el checkout original. También aprobaron Ruff, formato, dependencias y validación
 del comando instalado. La instalación editable en este equipo requirió quitar la marca
 de archivo oculto de su `.pth`, como ya contempla `scripts/setup.sh` para macOS.
+
+## Operación incorporada en fase 3
+
+Con Python del entorno activado, instala `python -m pip install ".[lab]"` y conserva
+un archivo `.env` basado en `.env.example`. La instalación normal no depende de archivos
+`.pth` editables. `scripts/setup.sh` es una alternativa Bash que instala `.[dev,lab]`
+en modo editable y aplica su corrección existente de archivos ocultos en macOS.
+
+```bash
+python -m network_monitor --env-file .env start
+python -m network_monitor --env-file .env start --no-lab
+python -m network_monitor --env-file .env lab validate
+python -m network_monitor --env-file .env lab serve
+python -m network_monitor --env-file .env lab start
+python -m network_monitor --env-file .env lab status
+python -m network_monitor --env-file .env lab logs smtp --tail 50 --follow
+python -m network_monitor --env-file .env lab mail list --limit 100
+python -m network_monitor --env-file .env lab mail show ID
+python -m network_monitor --env-file .env lab stop
+```
+
+`start` valida argumentos y configuración antes de iniciar servicios. Comprueba DNS,
+SNMP, SMTP y FTP mediante los clientes reales y abre HTTP solamente si responden.
+`--wait` controla los reintentos del diagnóstico; el arranque del supervisor tiene un
+plazo separado de 30 segundos. Un timeout de protocolo conserva su propio límite.
+Al salir o fallar HTTP, se cierra el laboratorio creado por esa invocación. Una instancia
+que ya existía se conserva. Si el laboratorio deja de estar disponible mientras HTTP
+está activo, un vigilante detiene HTTP y devuelve fallo.
+
+`lab start` inicia un proceso con el mismo intérprete Python, separado de la sesión de
+terminal en POSIX y en un grupo nuevo en Windows. Repetirlo con configuración idéntica
+reutiliza la instancia. Cambiar puertos, credenciales u otros parámetros del laboratorio
+exige detenerla primero. `lab serve` ofrece el mismo supervisor en primer plano.
+La entrada `python -m network_monitor.lab` sigue disponible y ahora comparte ese supervisor.
+
+Los clientes administrativos se serializan con `run/operations.lock`; el supervisor posee
+`run/instance.lock` durante su vida. Los bloqueos son del sistema operativo y no se borran
+para evitar carreras entre inodos. Se usan `flock` en POSIX y `msvcrt.locking` en Windows.
+La fecha de creación del proceso acompaña al PID para detectar estados obsoletos.
+El control usa un socket TCP local con token aleatorio e ID de instancia, tramas limitadas
+y plazos totales. `stop` solicita cierre por ese canal; no envía señales a un PID leído
+del archivo. La cancelación de un arranque puede terminar el objeto `Popen` que creó esa
+invocación, esperándolo después. Una instancia nueva no puede ser detenida por la limpieza
+de un arranque que poseía una anterior.
+
+`run/state.json` contiene endpoint de control, token, identidad y una huella HMAC de
+configuración; no contiene contraseñas ni comunidad en texto. Las credenciales de arranque
+viajan al proceso hijo por stdin, sin incluirse en argumentos o archivos de configuración
+generados. En POSIX, `run/` y `logs/` tienen modo 0700 y el estado se publica con modo 0600.
+La ruta Windows está implementada pero sigue pendiente de validación y revisión de ACL.
+
+`lab status` devuelve JSON y código 0 cuando está disponible; si está detenido devuelve
+`{"status":"stopped"}` y código 1. `stop` repetido devuelve éxito. `status`, `stop`,
+`logs` y `mail` leen solamente la ubicación del laboratorio, de modo que siguen siendo
+utilizables después de cambiar destinos remotos o dejar un puerto de cliente inválido.
+`lab validate` comprueba la configuración completa sin sockets ni carpetas nuevas.
+
+Los registros `dns.log`, `snmp.log`, `smtp.log`, `ftp.log` y `supervisor.log` rotan con
+límite de 1 MiB y tres copias. `lab logs` consulta el final y sigue anexos o un archivo
+reemplazado por rotación. Los errores tempranos del proceso se capturan en `bootstrap.log`,
+que se rota al siguiente arranque si supera 1 MiB. No se registran contraseñas ni comunidad.
+Los correos se consultan aunque el laboratorio esté detenido; los ID de `show` deben ser
+los identificadores hexadecimales devueltos por `list`.
+
+Los envoltorios `lab.sh`, `logs.sh` y `start.sh` delegan en la CLI Python y admiten
+`--env-file RUTA`. Para laboratorio/registros usan `.env.example` si no hay `.env`.
+`check.sh --with-lab-config` valida el laboratorio Python; no invoca Compose.
+Se retiraron los helpers Docker de `scripts/lib/common.sh`. Los archivos de infraestructura
+anteriores y la revisión completa de las guías históricas quedan para fase 5.
+
+## Validación de fase 3
+
+`tests/test_lab_control.py` prueba procesos reales: idempotencia y reinicio, persistencia,
+arranques concurrentes, cambio de configuración, autenticación, plazos del control,
+identidad obsoleta, cancelación, fallos parciales, CLI desde otra carpeta, correos/registros,
+propiedad del laboratorio al cerrar HTTP, fallo de bind HTTP y pérdida del supervisor.
+También comprueba recuperación tras terminación abrupta y seguimiento de rotación.
+Las pruebas de scripts ahora verifican los comandos Python y conservan un Docker falso
+como detector de invocaciones accidentales; no copian ni necesitan Compose.
+
+Se corrigió `dest="ycommand"` a `dest="command"` en la CLI principal al integrar los nuevos
+comandos. La validación de esta fase se ejecuta sobre el checkout actual. La validación
+en Python 3.11, Linux y Windows continúa pendiente; la evidencia nueva del flujo completo
+con el laboratorio operativo corresponde a fase 4.
+
+Resultado de fase 3: 357 pruebas aprobadas en el checkout actual, incluidas 17 pruebas
+nuevas de control y supervisión. Ruff, formato, comprobación de dependencias y sintaxis
+de los 17 archivos Bash aprobaron. Se construyó e instaló el paquete con `.[lab]` y,
+desde una carpeta externa al repositorio sin `PYTHONPATH`, se verificó inicio, estado
+disponible y cierre de los cuatro servicios mediante el supervisor instalado.

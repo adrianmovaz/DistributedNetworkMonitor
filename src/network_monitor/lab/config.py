@@ -54,19 +54,35 @@ class LabSettings:
                 raise ValueError("Credenciales inválidas.")
 
 
-def load_lab_settings(env_file=None, *, environ=None):
-    """Read without opening listeners or creating directories (including validate-only)."""
-    settings = load_settings(env_file, environ=environ)
+def lab_environment(env_file=None, *, environ=None):
     path = Path(env_file).expanduser().resolve() if env_file else Path.cwd() / ".env"
+    if env_file is not None and not path.is_file():
+        raise ValueError("No existe el archivo de configuración seleccionado.")
     base = path.parent if path.is_file() else Path.cwd()
     values = dotenv_values(path, interpolate=False) if path.is_file() else {}
     values.update(os.environ if environ is None else environ)
+    return base, values
+
+
+def load_lab_directory(env_file=None, *, environ=None):
+    # stop/status must remain usable after changing client hosts or ports.
+    base, values = lab_environment(env_file, environ=environ)
+    value = values.get("DNM_LAB_DIRECTORY", "data/lab")
+    if not value or not value.strip() or "\x00" in value:
+        raise ValueError("DNM_LAB_DIRECTORY debe ser una ruta válida.")
+    return (base / Path(value).expanduser()).resolve()
+
+
+def load_lab_settings(env_file=None, *, environ=None):
+    """Read without opening listeners or creating directories (including validate-only)."""
+    settings = load_settings(env_file, environ=environ)
+    _, values = lab_environment(env_file, environ=environ)
     for target in (settings.dns, settings.snmp, settings.smtp, settings.ftp):
         if target.host != "127.0.0.1":
             raise ValueError("El laboratorio requiere destinos 127.0.0.1; usa start --no-lab.")
     try:
         lab = LabSettings(
-            directory=base / values.get("DNM_LAB_DIRECTORY", "data/lab"),
+            directory=load_lab_directory(env_file, environ=environ),
             dns_port=settings.dns.port,
             snmp_port=settings.snmp.port,
             smtp_port=settings.smtp.port,

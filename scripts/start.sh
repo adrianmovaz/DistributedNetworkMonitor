@@ -8,45 +8,41 @@ Uso: scripts/start.sh [--env-file RUTA] [--no-lab] [--wait SEGUNDOS]
                         [--dns-name NOMBRE] [--mx-name DOMINIO]
 
 Valida la configuración, inicia el laboratorio, espera a que DNS/SNMP/FTP/SMTP
-estén disponibles y ejecuta HTTP en primer plano. Ctrl+C detiene la aplicación.
+estén disponibles y ejecuta HTTP en primer plano. Ctrl+C cierra la aplicación y
+el laboratorio creado por esta invocación; conserva uno que ya estaba iniciado.
 
   --env-file RUTA  Por defecto .env del proyecto; rutas explícitas desde tu directorio.
-  --no-lab         Usar servicios ya iniciados; no llama a Docker.
+  --no-lab         Usar servicios externos o ya iniciados.
   --wait N         Plazo de reintentos de disponibilidad: 30 segundos por defecto.
                    La última ronda termina dentro de los plazos de cada protocolo.
   --dns-name       Nombre A/AAAA de doctor; por defecto router.monitor.test.
   --mx-name        Dominio MX de doctor; por defecto monitor.test.
   -h, --help       Mostrar esta ayuda.
 
-Requiere scripts/setup.sh. Sin --no-lab necesita Docker en ejecución y puede
-construir/descargar imágenes. No inicia HTTP si falla la validación o un servicio.
-Conserva el laboratorio tras detener HTTP o si falla el arranque; consulta sus
-registros con scripts/logs.sh y detenlo con scripts/lab.sh stop (conserva FTP).
+Requiere scripts/setup.sh con las dependencias del laboratorio Python.
+No inicia HTTP si falla la validación o un servicio. Conserva correos y archivos FTP.
+Consulta registros con scripts/logs.sh; administra el laboratorio con scripts/lab.sh.
 Usa scripts/run.sh si solo necesitas HTTP sin comprobar servicios externos.
 Usa scripts/doctor.sh --with-http para comprobar una instancia en ejecución.
 HELP
 }
 
 env_file="$DNM_ROOT/.env"
-use_lab=true
-check_args=(--wait 30)
+start_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --env-file|--wait|--dns-name|--mx-name)
             [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || usage_error "Falta el valor de $1."
-            if [[ "$1" == --env-file ]]; then env_file="$2"; else check_args+=("$1" "$2"); fi
+            if [[ "$1" == --env-file ]]; then env_file="$2"; else start_args+=("$1" "$2"); fi
             shift 2 ;;
-        --no-lab) use_lab=false; shift ;;
+        --no-lab) start_args+=(--no-lab); shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage_error "Argumento desconocido: $1" ;;
     esac
 done
 require_python
 require_env "$env_file"
-# Validar todos los argumentos antes de construir o iniciar servicios.
-"$DNM_PYTHON" -m network_monitor --env-file "$env_file" doctor "${check_args[@]}" --validate-only
-if [[ "$use_lab" == true ]]; then
-    "$DNM_ROOT/scripts/lab.sh" start
+if [[ ${#start_args[@]} -gt 0 ]]; then
+    exec "$DNM_PYTHON" -m network_monitor --env-file "$env_file" start "${start_args[@]}"
 fi
-"$DNM_ROOT/scripts/doctor.sh" --env-file "$env_file" "${check_args[@]}"
-exec "$DNM_ROOT/scripts/run.sh" --env-file "$env_file"
+exec "$DNM_PYTHON" -m network_monitor --env-file "$env_file" start

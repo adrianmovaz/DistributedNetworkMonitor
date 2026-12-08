@@ -422,7 +422,7 @@ def test_foreground_entrypoint_stops_on_signal_without_docker(tmp_path):
         thread.start()
         thread.join(timeout=10)
         assert ready, "El laboratorio no inició dentro del plazo."
-        assert json.loads(ready[0])["status"] == "listening"
+        assert json.loads(ready[0])["status"] == "ready"
         process.send_signal(signal.SIGTERM)
         _, stderr = process.communicate(timeout=10)
         assert process.returncode == 0, stderr

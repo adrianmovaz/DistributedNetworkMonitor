@@ -2,6 +2,11 @@
 
 [Inicio](../README.md) · [Scripts](scripts.md) · [API](api.md) · [Resumen](resumen-ejecutivo.md)
 
+El arranque actual usa el [laboratorio Python y sus comandos de fase 3](python-lab-migration.md#operación-incorporada-en-fase-3).
+Las instrucciones Docker de esta guía corresponden al entorno anterior; la revisión
+completa de esta guía está prevista para fase 5. Para instalar y arrancar ahora, sigue
+el [inicio rápido actualizado](../README.md#inicio-rápido).
+
 ## Preparar el entorno
 
 Necesitas Python 3.11+ con `pip` y `venv`, Bash y, para el laboratorio, Docker Engine/Desktop

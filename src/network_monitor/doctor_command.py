@@ -103,12 +103,20 @@ def check_services(
 
 
 def execute_doctor(
-    settings, *, wait=0, with_http=False, dns_name="router.monitor.test", mx_name="monitor.test"
+    settings,
+    *,
+    wait=0,
+    with_http=False,
+    dns_name="router.monitor.test",
+    mx_name="monitor.test",
+    stopped=None,
 ):
     deadline = time.monotonic() + wait
     attempts = 0
     try:
         while True:
+            if stopped is not None and stopped.is_set():
+                return 130
             attempts += 1
             result = check_services(
                 settings, with_http=with_http, dns_name=dns_name, mx_name=mx_name
@@ -116,6 +124,10 @@ def execute_doctor(
             if result["status"] == "ready" or time.monotonic() >= deadline:
                 print(json.dumps({**result, "attempts": attempts}, ensure_ascii=False), flush=True)
                 return int(result["status"] != "ready")
-            time.sleep(min(0.25, max(0, deadline - time.monotonic())))
+            delay = min(0.25, max(0, deadline - time.monotonic()))
+            if stopped is None:
+                time.sleep(delay)
+            else:
+                stopped.wait(delay)
     except KeyboardInterrupt:
         return 130

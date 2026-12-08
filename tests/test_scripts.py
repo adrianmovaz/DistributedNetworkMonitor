@@ -23,7 +23,6 @@ def script_project(tmp_path):
     shutil.copytree(ROOT / "scripts", root / "scripts")
     shutil.copytree(ROOT / "src", root / "src")
     shutil.copy(ROOT / ".env.example", root)
-    shutil.copy(ROOT / "compose.yaml", root)
     interpreter = root / ".venv/bin/python"
     interpreter.parent.mkdir(parents=True)
     # Keep real Python/configuration behavior; replace only dependency installation.
@@ -128,45 +127,38 @@ def test_run_validates_explicit_file_without_starting_server(script_project):
     assert run("run.sh").returncode == 1
 
 
-def test_compose_uses_project_paths_and_stop_preserves_volumes(script_project):
+def test_lab_stop_uses_project_paths_and_preserves_local_data(script_project):
     root, run, call_file = script_project
+    data = root / "data/lab/ftp"
+    data.mkdir(parents=True)
+    (data / "report.json").write_text("{}")
     assert run("lab.sh", "stop").returncode == 0
-    calls = [json.loads(line) for line in call_file.read_text().splitlines()]
-    down = next(call for call in calls if call[-1] == "down")
-    assert down == [
-        "compose",
-        "--project-directory",
-        str(root),
-        "--env-file",
-        "/dev/null",
-        "-f",
-        str(root / "compose.yaml"),
-        "down",
-    ]
-    assert "--volumes" not in down
-    assert "up" not in down
+    assert (data / "report.json").read_text() == "{}"
+    assert run("lab.sh", "stop").returncode == 0
+    assert not call_file.exists()
 
 
 def test_logs_routes_options_and_rejects_unknown_services(script_project):
-    _, run, call_file = script_project
-    assert run("logs.sh", "snmp", "--follow", "--tail", "100").returncode == 0
-    calls = [json.loads(line) for line in call_file.read_text().splitlines()]
-    assert calls[-1][-5:] == ["logs", "--tail", "100", "--follow", "snmp"]
+    root, run, call_file = script_project
+    logs = root / "data/lab/logs"
+    logs.mkdir(parents=True)
+    (logs / "snmp.log").write_text("old line\nlast line\n")
+    result = run("logs.sh", "snmp", "--tail", "1")
+    assert result.returncode == 0
+    assert "[snmp] last line" in result.stdout and "old line" not in result.stdout
     assert run("logs.sh").returncode == 0  # Empty optional arguments work on Bash 3.2.
     assert run("logs.sh", "unknown").returncode == 2
     assert run("logs.sh", "--tail", "0").returncode == 2
     assert run("logs.sh", "--tail", "-1").returncode == 2
+    assert not call_file.exists()
 
 
-def test_stopped_docker_does_not_prevent_offline_validation(script_project):
-    _, run, call_file = script_project
+def test_lab_configuration_validation_needs_no_docker_or_sockets(script_project):
+    root, run, call_file = script_project
     assert run("lab.sh", "validate", DOCKER_DOWN="1").returncode == 0
-    assert all(json.loads(line) != ["info"] for line in call_file.read_text().splitlines())
-    result = run("lab.sh", "start", DOCKER_DOWN="1")
-    assert result.returncode == 1
-    assert "Docker no está disponible" in result.stderr
-    calls = [json.loads(line) for line in call_file.read_text().splitlines()]
-    assert not any("up" in call for call in calls)
+    assert run("lab.sh", "validate", FTP_HOST="remote.monitor.test").returncode == 2
+    assert not call_file.exists()
+    assert not (root / "data").exists()
 
 
 @pytest.mark.parametrize("mode", ["threaded", "select"])

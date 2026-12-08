@@ -11,41 +11,47 @@ los trabajadores de monitoreo y el almacenamiento.
 
 ## Inicio rápido
 
-Requiere Python 3.11+ con `pip`/`venv`, Bash y Docker con Compose v2 para el laboratorio.
-En Windows, usa WSL para los scripts; esperan el intérprete `.venv/bin/python`.
-La aplicación Python se ejecuta en tu equipo; los contenedores proporcionan los servicios externos.
-La preparación y la primera construcción pueden descargar dependencias e imágenes.
-
-Desde la raíz del repositorio, con Docker en ejecución:
+Requiere Python 3.11+ con `pip`/`venv`. La aplicación y los cuatro servicios del laboratorio
+se ejecutan con Python. La instalación inicial puede descargar paquetes.
+Crea el entorno con `python -m venv .venv` y actívalo con `source .venv/bin/activate`
+en macOS/Linux o `.venv\Scripts\Activate.ps1` en PowerShell. Desde la raíz del repositorio:
 
 ```bash
-scripts/setup.sh
-scripts/start.sh
+python -m pip install ".[lab]"
+python -c "from pathlib import Path; p=Path('.env'); p.exists() or p.write_bytes(Path('.env.example').read_bytes())"
+python -m network_monitor --env-file .env start
 ```
 
-Abre el panel en **<http://127.0.0.1:8080>** y la bandeja Mailpit en
-<http://127.0.0.1:8025>. Registra un dispositivo con nombre `lab-router`, host
+También puedes preparar y arrancar con `scripts/setup.sh` y `scripts/start.sh` en Bash.
+La ruta Python funciona sin Bash; los scripts esperan `.venv/bin/python`.
+
+Abre el panel en **<http://127.0.0.1:8080>**. Registra un dispositivo con nombre `lab-router`, host
 `router.monitor.test` y puerto SNMP **1161**; solicita su monitoreo desde el panel.
 El puerto predeterminado de registro es 161, por lo que debes indicar el del laboratorio.
 
-`setup.sh` conserva cualquier `.env` existente. `start.sh` valida la configuración,
+`setup.sh` conserva cualquier `.env` existente. `start` valida la configuración,
 inicia el laboratorio y espera a que DNS/SNMP/FTP/SMTP respondan antes de iniciar HTTP.
 Para utilizar servicios ya iniciados:
 
 ```bash
-scripts/start.sh --no-lab
-scripts/doctor.sh --with-http
+python -m network_monitor --env-file .env start --no-lab
+python -m network_monitor --env-file .env doctor --with-http
 ```
 
-Los servidores se ejecutan en primer plano. Ctrl+C cierra HTTP y sus trabajadores;
-los contenedores permanecen disponibles. Detén después el laboratorio con:
+Ctrl+C cierra HTTP y el laboratorio creado por ese arranque. Si el laboratorio ya existía,
+se conserva. Para administrarlo por separado o consultar correos:
 
 ```bash
-scripts/lab.sh stop
+python -m network_monitor --env-file .env lab start
+python -m network_monitor --env-file .env lab status
+python -m network_monitor --env-file .env lab logs smtp --tail 50
+python -m network_monitor --env-file .env lab mail list
+python -m network_monitor --env-file .env lab stop
 ```
 
-El volumen FTP se conserva; el correo de Mailpit es desechable.
-Para ejecutar solamente HTTP, sin iniciar ni comprobar los servicios externos, usa `scripts/run.sh`.
+Los archivos FTP y correos EML se conservan en `data/lab/`. Para leer un correo usa
+`lab mail show ID`. Para ejecutar solamente HTTP usa `python -m network_monitor --env-file .env`
+o `scripts/run.sh`.
 
 ## Flujo implementado
 
@@ -75,16 +81,16 @@ La demo usa un puerto libre, base y reportes propios; muestra disponibilidad →
 recuperación mediante pérdida de paquetes en un relay SNMP local. Envía correos y sube
 reportes al SMTP/FTP configurados. Conserva resultados y hashes en `data/demo/`.
 
-Para validar el sistema sin contenedores activos:
+Para validar el sistema sin servicios iniciados:
 
 ```bash
 scripts/check.sh --with-lab-config
 scripts/scenarios.sh
 ```
 
-La suite tiene **312 pruebas**. Los diez escenarios del PDF se ejecutan en ambos modos
+Los diez escenarios del PDF se ejecutan en ambos modos
 (**20 casos de aceptación**) con servicios locales controlados y tráfico TCP/UDP real.
-`--with-lab-config` valida Compose mediante su CLI; no inicia ni construye contenedores.
+`--with-lab-config` valida la configuración del laboratorio Python sin abrir sus sockets.
 
 La [evidencia guardada del objetivo 12](evidence/objective-12/index.html) incluye correos EML,
 reportes recibidos, hashes y comparación de modalidades. Es una ejecución histórica con
@@ -108,7 +114,8 @@ Para generar evidencia del código actual, usa `scenarios.sh`; no sobrescribe di
 
 Los scripts se pueden invocar desde otros directorios mediante su ruta absoluta.
 Usan `.env` de la raíz por defecto; `--env-file RUTA` permite seleccionar otra configuración.
-Las variables del proceso tienen prioridad. Modificar `.env` no reconfigura Compose.
+Las variables del proceso tienen prioridad. Para cambiar la configuración de una instancia
+del laboratorio, detenla y vuelve a iniciarla.
 
 ## Documentación
 
@@ -119,7 +126,7 @@ Las variables del proceso tienen prioridad. Modificar `.env` no reconfigura Comp
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
 | [Arquitectura](docs/architecture.md) | Diagramas, sincronización, persistencia y cierre |
-| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño y servicios de fase 2 disponibles en primer plano; integración de arranque pendiente |
+| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, servicios y supervisor de fase 3; comandos de arranque y administración |
 | [Guía de implementación](docs/implementation-guide.md) | Módulos, estados, reintentos y pruebas |
 | [Protocolos](docs/protocols.md) | Mensajes HTTP/FTP/SNMP/SMTP/DNS, OID y errores |
 | [Requisitos y evidencias](docs/requirements.md) | Correspondencia con el PDF y comparación de modalidades |
@@ -136,7 +143,7 @@ src/network_monitor/
   protocols/               Clientes DNS, SNMP, SMTP y FTP
   notifications/, reports/ Trabajadores de entrega y generación de reportes
 scripts/                   Automatización Bash; utilidades en lib/common.sh
-infra/, compose.yaml       Laboratorio externo
+infra/, compose.yaml       Configuración Docker anterior; retirada pendiente de fase 5
 tests/                    Pruebas; acceptance/ contiene los diez escenarios
 evidence/objective-12/     Evidencia histórica verificable
 docs/                     Guías en español

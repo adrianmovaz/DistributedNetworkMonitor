@@ -1,9 +1,8 @@
 """Command-line entry point shared by dnm and python -m network_monitor."""
 
 import argparse
-import logging
 import math
-import signal
+import re
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -18,7 +17,7 @@ from network_monitor.notification_command import execute_notifications
 from network_monitor.protocols.dns import RECORD_TYPES, validate_query
 from network_monitor.protocols.snmp import numeric_oid
 from network_monitor.report_command import execute_reports
-from network_monitor.runtime import create_server
+from network_monitor.server_command import serve_http
 from network_monitor.snmp_command import execute_snmp
 
 
@@ -35,10 +34,16 @@ def main(argv=None):
         help="Validar la configuración sin abrir sockets ni crear la base de datos.",
     )
     commands = parser.add_subparsers(dest="command")
+    from network_monitor.lab.command import add_lab_commands
+
+    lab_parser = add_lab_commands(commands)
+    start_parser = commands.add_parser("start", help="Iniciar laboratorio Python y servidor HTTP.")
+    start_parser.add_argument("--no-lab", action="store_true", help="Usar servicios externos.")
+    start_parser.add_argument("--wait", type=float, default=30)
     dns_parser = commands.add_parser(
         "dns", help="Consultar DNS o resolver un dispositivo registrado."
     )
-    dns_parser.add_argument("name", nargs="?", help="Nombre de dominio que se consultará.")
+    dns_parser.add_argument("name", nargs="?", help="yNombre de dominio que se consultará.")
     dns_parser.add_argument(
         "--device", metavar="ID", help="ID del dispositivo cuyo host se consultará."
     )
@@ -124,7 +129,7 @@ def main(argv=None):
     demo_parser.add_argument(
         "--serve", action="store_true", help="Mantener una modalidad abierta hasta Ctrl+C."
     )
-    for operation in (doctor_parser, demo_parser):
+    for operation in (doctor_parser, demo_parser, start_parser):
         operation.add_argument(
             "--dns-name", default="router.monitor.test", help="Nombre con registros A/AAAA."
         )
@@ -132,11 +137,27 @@ def main(argv=None):
             "--mx-name", default="monitor.test", help="Dominio con registros MX."
         )
     args = parser.parse_args(argv)
-    if args.command in {"doctor", "demo"}:
-        operation = doctor_parser if args.command == "doctor" else demo_parser
+    if args.command == "lab":
+        if args.check_config:
+            lab_parser.error("Usa lab validate para comprobar el laboratorio.")
+        if args.lab_action == "logs" and not 1 <= args.tail <= 10000:
+            lab_parser.error("--tail debe estar entre 1 y 10000.")
+        if args.lab_action == "mail":
+            if args.mail_action == "list" and not 1 <= args.limit <= 1000:
+                lab_parser.error("--limit debe estar entre 1 y 1000.")
+            if args.mail_action == "show" and not re.fullmatch(r"[0-9a-f]{32}", args.id):
+                lab_parser.error("Indica un ID de correo válido.")
+        from network_monitor.lab.command import execute_lab
+
+        raise SystemExit(execute_lab(args))
+
+    if args.command in {"doctor", "demo", "start"}:
+        operation = {"doctor": doctor_parser, "demo": demo_parser, "start": start_parser}[
+            args.command
+        ]
         if args.check_config:
             operation.error("--check-config no se combina con esta operación.")
-        value = args.wait if args.command == "doctor" else args.timeout
+        value = args.timeout if args.command == "demo" else args.wait
         if (
             not math.isfinite(value)
             or value < 0
@@ -209,6 +230,11 @@ def main(argv=None):
     if args.check_config:
         print("Configuración válida. No se ha comprobado la disponibilidad de servicios externos.")
         return
+
+    if args.command == "start":
+        from network_monitor.start_command import execute_start
+
+        raise SystemExit(execute_start(settings, args))
 
     if args.command == "doctor" and args.validate_only:
         print("Configuración y argumentos válidos; servicios sin comprobar.")
@@ -306,17 +332,7 @@ def main(argv=None):
             reports_parser.error(str(exc))
         raise SystemExit(code)
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    previous = {}
-    try:
-        with create_server(settings) as server:
-            for signum in (signal.SIGINT, signal.SIGTERM):
-                previous[signum] = signal.signal(signum, lambda *_: server.stop())
-            logging.info("HTTP listening on %s:%s (%s)", *server.address, settings.mode)
-            server.serve_forever()
-    finally:
-        for signum, handler in previous.items():
-            signal.signal(signum, handler)
+    serve_http(settings)
 
 
 if __name__ == "__main__":

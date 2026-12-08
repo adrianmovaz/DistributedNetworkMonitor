@@ -4,7 +4,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/lib/common.sh"
 
 usage() {
     cat <<'HELP'
-Uso: scripts/logs.sh [SERVICIO] [--follow] [--tail NUMERO]
+Uso: scripts/logs.sh [SERVICIO] [--follow] [--tail NUMERO] [--env-file RUTA]
 
 Consulta los registros del laboratorio; sin SERVICIO muestra todos.
 Servicios: snmp, dns, ftp, smtp.
@@ -14,7 +14,7 @@ Opciones:
   -h, --help    Mostrar esta ayuda.
 
 Ejemplo: scripts/logs.sh snmp --follow --tail 100
-Requiere Docker en ejecución y Compose v2. No modifica datos.
+Requiere el entorno Python preparado. Lee archivos locales sin iniciar servicios.
 Los registros de la aplicación aparecen en la terminal de scripts/run.sh.
 HELP
 }
@@ -22,13 +22,20 @@ HELP
 service_name=
 follow=false
 tail_lines=50
+env_file="$DNM_ROOT/.env"
+[[ -f "$env_file" ]] || env_file="$DNM_ROOT/.env.example"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --follow|-f) follow=true; shift ;;
+        --env-file)
+            [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || usage_error 'Falta --env-file RUTA.'
+            env_file="$2"; shift 2 ;;
         --tail)
             [[ $# -ge 2 && "$2" =~ ^[0-9]+$ && "$2" =~ [1-9] ]] ||
                 usage_error '--tail requiere un entero positivo.'
             tail_lines="$2"
+            [[ ${#tail_lines} -le 5 ]] && ((10#$tail_lines <= 10000)) ||
+                usage_error '--tail debe estar entre 1 y 10000.'
             shift 2
             ;;
         -h|--help) usage; exit 0 ;;
@@ -41,12 +48,13 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
-require_docker
-log_args=(logs --tail "$tail_lines")
+require_python
+require_env "$env_file"
+log_args=(lab logs --tail "$tail_lines")
 if [[ "$follow" == true ]]; then
     log_args+=(--follow)
 fi
 if [[ -n "$service_name" ]]; then
     log_args+=("$service_name")
 fi
-compose "${log_args[@]}"
+exec "$DNM_PYTHON" -m network_monitor --env-file "$env_file" "${log_args[@]}"

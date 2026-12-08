@@ -267,6 +267,7 @@ class FTPService:
                     owner.release(data)
                     data = None
                     reply = "226 Transfer complete"
+                    LOG.info("Transferencia %s completada (%s bytes).", verb, count)
                 except OverflowError:
                     reply = "552 Transfer exceeds size limit"
                 except (OSError, ValueError):
