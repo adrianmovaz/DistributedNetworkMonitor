@@ -4,8 +4,8 @@
 
 ## Estado y alcance
 
-Fases 1 a 3 completadas: diseño, servicios Python, supervisor y arranque integrado.
-Las fases 4 y 5 están pendientes. El arranque principal y los scripts ya utilizan Python;
+Fases 1 a 4 completadas: diseño, servicios Python, supervisor, arranque y aceptación integrada.
+La fase 5 está pendiente. El arranque principal y los scripts ya utilizan Python;
 los archivos Docker anteriores se conservan hasta su retirada en fase 5.
 
 El objetivo es ejecutar la plataforma y sus servicios de laboratorio con Python y sus
@@ -427,11 +427,80 @@ como detector de invocaciones accidentales; no copian ni necesitan Compose.
 
 Se corrigió `dest="ycommand"` a `dest="command"` en la CLI principal al integrar los nuevos
 comandos. La validación de esta fase se ejecuta sobre el checkout actual. La validación
-en Python 3.11, Linux y Windows continúa pendiente; la evidencia nueva del flujo completo
-con el laboratorio operativo corresponde a fase 4.
+en Python 3.11, Linux y Windows continúa pendiente; la evidencia de integración posterior
+se presenta en la sección de fase 4.
 
 Resultado de fase 3: 357 pruebas aprobadas en el checkout actual, incluidas 17 pruebas
 nuevas de control y supervisión. Ruff, formato, comprobación de dependencias y sintaxis
 de los 17 archivos Bash aprobaron. Se construyó e instaló el paquete con `.[lab]` y,
 desde una carpeta externa al repositorio sin `PYTHONPATH`, se verificó inicio, estado
 disponible y cierre de los cuatro servicios mediante el supervisor instalado.
+
+## Integración y evidencia de fase 4
+
+El [informe de fase 4](../evidence/python-lab-phase4/index.html) reúne los diez escenarios
+del PDF en `threaded` y `select` contra dos entornos: fixtures controladas y el supervisor
+Python real. Son 40 casos, más cuatro comprobaciones operativas de reinicio/persistencia
+y límites/cierre. Tres pruebas adicionales comprueban que el informe no pueda declarar
+completa una ejecución con un entorno ausente, un caso duplicado o un teardown pendiente.
+
+Los servicios operativos se ejecutan en procesos temporales con puertos propios y datos
+aislados, sin usar `.env` ni la base del usuario. DNS y FTP usan los nombres del laboratorio;
+SNMP consulta las interfaces y contadores reales del equipo. Un relay descarta datagramas
+para provocar caídas reales de consultas, sin modificar interfaces ni generar resultados
+SNMP artificiales. Si el equipo presenta una condición `abnormal`, se conserva en la
+evidencia; una respuesta SNMP válida no fuerza el estado `up`.
+
+El flujo comprueba registro HTTP → resolución DNS → SNMP → observación/SQLite → incidente
+→ correo y reporte → FTP → descarga HTTP. Los correos se leen de los archivos EML aceptados
+por SMTP y se contrastan con sus sobres persistidos. El reporte debe coincidir byte por
+byte en cuatro ubicaciones: archivo local, almacenamiento FTP, descarga FTP y respuesta
+HTTP; se verifica también SHA-256. Diez escrituras concurrentes de una misma observación
+real conservan un resultado, un incidente y sus entregas asociadas.
+
+El reinicio cierra HTTP/SQLite, detiene el supervisor, libera puertos y vuelve a iniciar
+los servicios en los mismos destinos. Se comprueban dispositivos, resultados, incidentes,
+reportes, notificaciones, correos y archivos, y se vuelve a monitorear el dispositivo
+persistido. Los casos de límites comprueban rechazo de archivo FTP y correo excesivos,
+rechazo de conexiones SMTP excedentes, conservación del archivo FTP anterior, recuperación
+del servicio y cierre de un canal pasivo abierto. Cada caso comprueba al terminar que
+DNS/SMTP/FTP ya no acepten TCP y que DNS/SNMP liberen sus puertos UDP.
+
+Esta validación detectó y corrigió el reinicio SMTP después de sesiones aceptadas: en
+POSIX el listener usa reutilización de dirección para poder reiniciar tras `TIME_WAIT`,
+como los listeners TCP del laboratorio. Se corrigió también el nombre del logger del
+supervisor ejecutado mediante `-m`, para que sus eventos lleguen a `supervisor.log`.
+
+El paquete conserva 185 archivos en su manifiesto, incluidos EML, sobres JSON, reportes
+y registros, y huellas de 100 archivos de código/configuración. `evidence/.gitattributes`
+preserva los bytes exactos al versionar, incluidos los CRLF de SMTP; el `.gitignore` del
+paquete permite incluir sus registros. El paquete histórico `objective-12` conserva sus
+hashes originales. Las huellas del paquete nuevo identifican el código probado antes
+del commit de esta fase, con el commit de base y `working_tree_dirty` registrados.
+
+Para reproducir, instala `.[dev,lab]` y elige un directorio nuevo:
+
+```bash
+python -m pytest -q tests/acceptance --evidence-dir data/evidence/otra-entrega
+# En Bash también está disponible:
+scripts/scenarios.sh --output data/evidence/otra-entrega-bash
+```
+
+La aceptación registró 47 pruebas aprobadas: 44 casos de integración y tres del generador.
+El informe exige 40/40 escenarios y 4/4 comprobaciones con setup, ejecución y teardown
+aprobados. Ejecutar solamente una parte devuelve código no cero aunque pytest no haya
+encontrado fallos en los casos seleccionados; la evidencia queda `incomplete_or_failed`.
+
+Las comparaciones contienen tres repeticiones para uno y diez clientes, con veinte
+solicitudes por conexión. Se separan por entorno, porque los servicios supervisados están
+en otro proceso y los controlados comparten el proceso de medición con HTTP/clientes.
+Estas mediciones locales no permiten extrapolar capacidad productiva ni comparar varios
+equipos físicos. La plataforma y dependencias exactas están en `evidence.json`;
+Python 3.11, Linux y Windows siguen pendientes de validación específica.
+
+Resultado de cierre: 384 pruebas aprobadas en la suite completa, además de Ruff, formato,
+dependencias, enlaces locales y sintaxis de los 17 archivos Bash. Se actualizó el paquete
+instalado y se verificaron recepción SMTP, reinicio inmediato en los mismos puertos,
+persistencia del correo y registros del supervisor desde una carpeta externa sin
+`PYTHONPATH`. La retirada de la infraestructura Docker y la revisión final desde un clon
+limpio quedan para fase 5.

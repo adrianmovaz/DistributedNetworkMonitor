@@ -1,0 +1,17 @@
+From: monitor@monitor.test
+To: admin@monitor.test
+Subject: [DNM] Agente sin respuesta: mail-router
+Date: Tue, 08 Dec 2026 01:39:20 +0000
+Message-ID: <c93d2243-0808-4979-b72c-a9f2738dd151@monitor.test>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dispositivo: mail-router
+Host registrado: device.monitor.test
+Direcci=C3=B3n IP: 127.0.0.1
+Fecha y hora UTC: 2026-12-08T01:39:20.160757+00:00
+Tipo de incidente: Agente sin respuesta
+Descripci=C3=B3n: El agente SNMP no respondi=C3=B3. Puede deberse a conectivi=
+dad o credenciales.
+ID de incidente: 96772e4c-ec42-4eea-b705-bb955d0fea2e

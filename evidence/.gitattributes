@@ -1,0 +1,3 @@
+# Preserve exact artifact bytes, including SMTP CRLF, for manifest verification.
+** -text
+*.eml whitespace=cr-at-eol

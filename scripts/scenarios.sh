@@ -6,9 +6,10 @@ usage() {
     cat <<'HELP'
 Uso: scripts/scenarios.sh [--output DIRECTORIO]
 
-Ejecuta los diez escenarios del PDF en threaded y select, usando servicios de
-laboratorio locales con tráfico TCP/UDP real. No requiere Docker ni el archivo .env.
-Genera evidence.json, index.html, mensajes EML, reportes y un manifiesto SHA-256.
+Ejecuta los diez escenarios del PDF en threaded y select contra servicios controlados
+y el supervisor Python operativo: 40 casos, más 4 comprobaciones de reinicio y límites.
+Usa tráfico TCP/UDP real. No requiere Docker ni el archivo .env.
+Genera evidence.json, index.html, EML, sobres, registros, reportes y manifiesto SHA-256.
 La comparación repite tres veces 20 solicitudes por conexión con 1 y 10 clientes.
 
 Opciones:
@@ -16,7 +17,7 @@ Opciones:
                 Las rutas relativas se interpretan desde el directorio actual.
   -h, --help    Mostrar esta ayuda.
 
-Requiere scripts/setup.sh y permisos para abrir sockets locales. No modifica
+Requiere scripts/setup.sh (extras dev,lab) y permisos para abrir sockets locales. No modifica
 el registro de dispositivos de la aplicación. Un fallo devuelve código no cero;
 las evidencias parciales se conservan y se identifican como incompletas.
 HELP

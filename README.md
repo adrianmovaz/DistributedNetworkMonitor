@@ -88,14 +88,22 @@ scripts/check.sh --with-lab-config
 scripts/scenarios.sh
 ```
 
-Los diez escenarios del PDF se ejecutan en ambos modos
-(**20 casos de aceptación**) con servicios locales controlados y tráfico TCP/UDP real.
+Los diez escenarios del PDF se ejecutan en ambos modos y contra dos entornos: servicios
+controlados y supervisor Python operativo (**40 casos**). Se agregan **4 comprobaciones**
+de persistencia/reinicio y límites/cierre. Todas usan tráfico TCP/UDP real.
 `--with-lab-config` valida la configuración del laboratorio Python sin abrir sus sockets.
 
-La [evidencia guardada del objetivo 12](evidence/objective-12/index.html) incluye correos EML,
-reportes recibidos, hashes y comparación de modalidades. Es una ejecución histórica con
-su propia huella del código. No representa una ejecución contra los contenedores Docker.
-Para generar evidencia del código actual, usa `scenarios.sh`; no sobrescribe directorios existentes.
+La [evidencia de fase 4](evidence/python-lab-phase4/index.html) incluye EML, sobres SMTP,
+reportes local/FTP/HTTP, registros, hashes y comparación de modalidades por entorno.
+La [evidencia anterior del objetivo 12](evidence/objective-12/index.html) se conserva como
+ejecución histórica. Para generar evidencia nueva sin Bash:
+
+```bash
+python -m pytest -q tests/acceptance --evidence-dir data/evidence/entrega-nueva
+```
+
+Requiere instalar `.[dev,lab]`. También puedes usar `scripts/scenarios.sh`.
+Los directorios existentes se rechazan; una ejecución parcial no acredita aceptación completa.
 
 ## Comandos frecuentes
 
@@ -126,7 +134,7 @@ del laboratorio, detenla y vuelve a iniciarla.
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
 | [Arquitectura](docs/architecture.md) | Diagramas, sincronización, persistencia y cierre |
-| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, servicios y supervisor de fase 3; comandos de arranque y administración |
+| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, servicios, supervisor y validación integrada de fase 4 |
 | [Guía de implementación](docs/implementation-guide.md) | Módulos, estados, reintentos y pruebas |
 | [Protocolos](docs/protocols.md) | Mensajes HTTP/FTP/SNMP/SMTP/DNS, OID y errores |
 | [Requisitos y evidencias](docs/requirements.md) | Correspondencia con el PDF y comparación de modalidades |

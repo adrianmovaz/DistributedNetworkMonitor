@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-08T01:39:22.265876+00:00",
+  "incident": {
+    "description": "El agente SNMP no respondió. Puede deberse a conectividad o credenciales.",
+    "device_host": "device.monitor.test",
+    "device_id": "12f8d9c2-9f04-48e1-96a9-dd9e53ce7839",
+    "device_name": "report-router",
+    "event_type": "down",
+    "id": "23dfc578-75b7-426e-97c3-b9cbec807ca9",
+    "new_status": "down",
+    "observed_at": "2026-12-08T01:39:22.215916+00:00",
+    "previous_status": "unknown",
+    "resolved_address": "127.0.0.1",
+    "result_id": "1abedc4d-e29f-43d0-8215-343ae3534bb7"
+  },
+  "monitoring_result": {
+    "applied": true,
+    "data": {},
+    "device_id": "12f8d9c2-9f04-48e1-96a9-dd9e53ce7839",
+    "device_status": "down",
+    "error": {
+      "code": "timeout",
+      "error_index": null,
+      "error_status": null,
+      "message": "El agente no respondió dentro del tiempo de espera.",
+      "oid": null
+    },
+    "id": "1abedc4d-e29f-43d0-8215-343ae3534bb7",
+    "observed_at": "2026-12-08T01:39:22.215916+00:00",
+    "outcome": "down",
+    "port": 59343,
+    "resolved_address": "127.0.0.1"
+  },
+  "report_id": "6f20e626-c99c-42f1-a960-6e928c8bdf23",
+  "report_schema": 1
+}

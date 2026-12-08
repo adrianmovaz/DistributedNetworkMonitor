@@ -30,6 +30,7 @@ network_monitor = ["web/static/*.html", "web/static/*.css", "web/static/*.js"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = ["acceptance: a PDF scenario or operational laboratory acceptance check"]
 
 [tool.ruff]
 target-version = "py311"

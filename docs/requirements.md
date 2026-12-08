@@ -20,7 +20,7 @@ de comprobaciones presenciales.
 | Dos modalidades HTTP | `threaded` bloqueante con hilos y `select` no bloqueante con búferes independientes |
 | Sincronización justificada | Lock, BoundedSemaphore, Event, Queue y transacciones SQLite; [secciones críticas](architecture.md) |
 | Errores, desconexiones y reinicio | Fallos HTTP aislados, operaciones limitadas, tareas durables, reservas, reintentos y cierre independiente |
-| Automatización | 16 scripts Bash para preparación, operación, diagnóstico, demo, protocolos y aceptación; [referencia](scripts.md) |
+| Automatización | CLI Python para operación y supervisión; 16 envoltorios Bash opcionales; [referencia actual](python-lab-migration.md) |
 
 El monitoreo es a petición, no periódico. Un timeout no demuestra una caída física.
 Los contadores son acumulados. No se incluyen autenticación/TLS ni despliegue productivo;
@@ -28,8 +28,12 @@ consulta los límites de cada protocolo antes de interpretar sus resultados.
 
 ## Diez escenarios obligatorios
 
-Los implementa [`tests/acceptance/test_scenarios.py`](../tests/acceptance/test_scenarios.py).
-Cada uno se ejecuta con `threaded` y `select`: **20 casos**. La evidencia histórica está en
+Los implementan [`test_scenarios.py`](../tests/acceptance/test_scenarios.py), con servicios
+controlados, y [`test_python_lab.py`](../tests/acceptance/test_python_lab.py), con el supervisor
+y los servicios reales del paquete. Cada uno se ejecuta con `threaded` y `select`: **40 casos**.
+Se agregan **4 comprobaciones** de persistencia/reinicio y límites/cierre.
+La evidencia actual está en [fase 4](../evidence/python-lab-phase4/index.html).
+La evidencia histórica está en
 [`evidence/objective-12/`](../evidence/objective-12), creada el
 **2026-11-26 a las 00:25:35 UTC** (25 de noviembre en Ciudad de México).
 
@@ -38,35 +42,41 @@ Cada uno se ejecuta con `threaded` y `select`: **20 casos**. La evidencia histó
 | 1 | Al menos 10 clientes simultáneos | Barrera de diez clientes, endpoints distintos y diez respuestas correctas |
 | 2 | Al menos 20 solicitudes en una conexión | Veinte respuestas y misma identidad del socket; sin reconexión por solicitud |
 | 3 | Monitoreo simultáneo | Cuatro dispositivos lógicos, cuatro trabajadores solapados y resultados correctos en SQLite mediante HTTP |
-| 4 | Incidentes concurrentes sin pérdidas | Cuatro timeouts reales de consultas descartadas por el agente controlado; cuatro incidentes únicos y estados `down` |
-| 5 | Notificaciones SMTP | Cuatro correos por modalidad (caída/recuperación y sus reportes); EML, cuerpo, asunto y comandos SMTP |
-| 6 | Reportes por FTP idénticos | Archivos local/recibido, metadatos, SHA-256, comandos y recibo verificado |
+| 4 | Incidentes concurrentes sin pérdidas | Cuatro timeouts reales, mediante descarte del agente controlado o relay delante del operativo; cuatro incidentes únicos y estados `down` |
+| 5 | Notificaciones SMTP | Cuatro correos por modalidad y entorno; EML, cuerpo y asunto; el operativo conserva también los sobres aceptados |
+| 6 | Reportes por FTP idénticos | Archivos local/recibido, metadatos y SHA-256; el operativo verifica además descarga FTP y respuesta HTTP idénticas |
 | 7 | DNS válido y errores | A/AAAA/MX, NXDOMAIN, fallo de servidor, timeout y recuperación TCP de respuesta truncada |
 | 8 | Desconexión durante una operación | Cliente cierra durante monitoreo SNMP activo; otro cliente recibe HTTP 200 y la observación/incidente se conservan |
 | 9 | Consistencia de información compartida | Diez escrituras concurrentes de la misma observación: un resultado, un incidente, un reporte y una notificación de caída |
 | 10 | Comparación de modalidades | Tres repeticiones por modo con 1 y 10 clientes, veinte solicitudes por conexión, tiempos CPU/real e hilos |
 
-El paquete usa servicios controlados locales, con intercambios TCP/UDP reales y agente
-SNMP BER. Los dispositivos lógicos comparten un agente en esos escenarios; no se afirma
-que sean cuatro equipos físicos. La suite completa además comprueba integración de los
-cinco protocolos, anomalías, fallos de almacenamiento, recuperación y scripts operativos.
+Ambos entornos usan intercambios TCP/UDP reales. El controlado usa datos deterministas;
+el operativo usa un proceso supervisor y métricas del equipo anfitrión. Los dispositivos
+lógicos comparten un agente; no se afirma que sean cuatro equipos físicos. El escenario
+DNS operativo comprueba A/AAAA/MX, TCP, NXDOMAIN, NODATA y REFUSED. SERVFAIL, timeout
+y recuperación por truncamiento se comprueban con el servicio controlado.
+Las condiciones reales `up`/`abnormal` se conservan: recibir respuesta del agente no
+implica que todas las interfaces estén operativas.
 
 ## Consultar y reproducir evidencia
 
-Abre el [informe HTML](../evidence/objective-12/index.html) en un navegador o consulta
-[`evidence.json`](../evidence/objective-12/evidence.json). El JSON incluye resultados por
+Abre el [informe HTML de fase 4](../evidence/python-lab-phase4/index.html) o consulta
+su [`evidence.json`](../evidence/python-lab-phase4/evidence.json). El JSON incluye resultados por
 fase, observaciones, hashes de archivos fuente, hash del PDF y plataforma de ejecución.
 `manifest.json` permite comprobar los archivos del paquete. Los EML y reportes están en
 subdirectorios del caso correspondiente. El informe enlaza los datos detallados.
 
-La evidencia es histórica: los hashes identifican el código existente cuando se generó,
-antes de las mejoras operativas posteriores. No se modifica ese paquete para aparentar
-una ejecución actual. Genera otro para el checkout que vayas a entregar:
+Los hashes identifican el código existente al generar cada paquete. El JSON registra el
+commit de base y si había cambios sin commit; las huellas de los archivos identifican
+el código exacto probado. El paquete del objetivo 12 permanece intacto. Genera otro para
+el checkout que vayas a entregar:
 
 ```bash
 scripts/scenarios.sh
 # O un directorio explícito nuevo:
 scripts/scenarios.sh --output './data/evidence/entrega-nueva'
+# Sin Bash:
+python -m pytest -q tests/acceptance --evidence-dir data/evidence/entrega-python
 ```
 
 No requiere `.env` ni Docker. Los directorios existentes se rechazan. Un fallo conserva
@@ -76,19 +86,24 @@ La propiedad `pytest_exit_code` del JSON recoge el estado recibido del ejecutor 
 aplicar la comprobación adicional de completitud; para aceptación usa `status` y el
 código final del proceso, no ese campo aisladamente.
 
-La [suite completa](implementation-guide.md) contiene **312 pruebas**. La última validación
-del objetivo 13 aprobó pytest, Bash, Ruff, dependencias y Compose. `check.sh` permite repetirla:
+La suite incorpora las pruebas del laboratorio operativo y del generador del informe.
+`check.sh` comprueba pytest, Bash, Ruff, dependencias y configuración del laboratorio Python:
 
 ```bash
 scripts/check.sh --with-lab-config
 ```
 
-## Comparación observada
+## Comparación histórica del objetivo 12
 
 Resultados históricos del escenario 10: cada celda de tiempo es la mediana de tres
 repeticiones, con veinte solicitudes por cliente. Tiempo real y CPU abarcan cliente y
 servidor en el mismo proceso. Hilos indica el máximo observado, incluyendo laboratorio,
 trabajadores y clientes de prueba, no solo hilos HTTP.
+
+La comparación actual está en el [informe de fase 4](../evidence/python-lab-phase4/index.html),
+separada por entorno. Los tiempos CPU y el conteo de hilos corresponden al proceso HTTP
+y sus clientes; en el entorno operativo los servicios del laboratorio están en otro
+proceso. Compara modalidades dentro del mismo entorno, sin extrapolar capacidad productiva.
 
 | Clientes | Modalidad | Solicitudes por repetición | Tiempo real mediano | CPU mediana | Máximo de hilos del proceso |
 | --- | --- | --- | --- | --- | --- |
@@ -107,27 +122,25 @@ rendimiento en producción. El equipo, carga, base y volumen de trabajo afectan 
 
 | Entregable del PDF | Material disponible |
 | --- | --- |
-| Código organizado | Paquete `src/network_monitor`, pruebas, `scripts`, `infra` y Compose |
+| Código organizado | Paquete `src/network_monitor`, laboratorio Python, pruebas y scripts; infraestructura Docker anterior pendiente de retirada |
 | Instrucciones | README, instalación, referencia de scripts y API, en español |
 | Diagrama de arquitectura | [Arquitectura](architecture.md), flujo HTTP y sincronización |
 | Documento técnico de protocolos | [Protocolos](protocols.md), formatos, secuencias, OID, registros y errores |
 | Concurrencia y sincronización | Secciones críticas, primitivas y consecuencias de eliminarlas en arquitectura |
-| Evidencia de diez escenarios | Paquete histórico con veinte casos y generador reproducible |
+| Evidencia de diez escenarios | Fase 4: cuarenta casos, cuatro comprobaciones adicionales y generador reproducible; paquete histórico conservado |
 | Demostración funcional | `demo.sh`, datos aislados, reportes verificados y opción de interfaz abierta |
 
-La evidencia guardada y las pruebas operativas usan servicios locales controlados; no
-acreditan una construcción/ejecución actual de Net-SNMP/dnsmasq/FTP/Mailpit mediante Docker.
-Validar Compose tampoco acredita esos servicios en vivo. Para la presentación con el
-laboratorio externo:
+La evidencia de fase 4 comprueba los servicios controlados y el laboratorio Python
+supervisado. Para una presentación con el laboratorio operativo:
 
 ```bash
-scripts/lab.sh start
-scripts/doctor.sh
-scripts/demo.sh --mode select --serve
+python -m network_monitor --env-file .env lab start
+python -m network_monitor --env-file .env doctor
+python -m network_monitor --env-file .env demo --mode select --serve
 ```
 
-Conserva el directorio de demo, inspecciona Mailpit y explica sus resultados. No se han
-incluido PCAP ni capturas de Mailpit en el paquete histórico; pueden complementar la
+Conserva el directorio de demo, consulta `lab mail list` y explica sus resultados. No se han
+incluido PCAP en los paquetes guardados; una captura de tráfico puede complementar la
 presentación, sin sustituir las comprobaciones de contenido y mensajes. Cada integrante
 necesita explicar la arquitectura, un intercambio de protocolo, las secciones críticas
 y el manejo de errores; esa evaluación humana no la certifica pytest.

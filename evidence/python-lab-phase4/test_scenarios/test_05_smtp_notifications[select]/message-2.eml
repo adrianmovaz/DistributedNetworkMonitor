@@ -1,0 +1,16 @@
+From: monitor@monitor.test
+To: admin@monitor.test
+Subject: [DNM] Monitoreo recuperado: mail-router
+Date: Tue, 08 Dec 2026 01:39:20 +0000
+Message-ID: <2a94acae-757a-44f2-a2f3-52331fa02cfa@monitor.test>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Dispositivo: mail-router
+Host registrado: device.monitor.test
+Dirección IP: 127.0.0.1
+Fecha y hora UTC: 2026-12-08T01:39:20.249815+00:00
+Tipo de incidente: Monitoreo recuperado
+Descripción: La consulta de monitoreo volvió a completarse correctamente.
+ID de incidente: c079e2af-6bd8-4662-9d66-3559c2eda4a5

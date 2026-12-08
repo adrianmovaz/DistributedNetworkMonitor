@@ -65,7 +65,8 @@ def serve(settings, *, announce=True):
     instance = uuid4().hex
     token = secrets.token_hex(32)
     state_published = False
-    logger = logging.getLogger(__name__)
+    # The worker is launched with -m, where __name__ is __main__.
+    logger = logging.getLogger("network_monitor.lab.supervisor")
     try:
         for signum in (signal.SIGINT, signal.SIGTERM):
             previous[signum] = signal.signal(signum, lambda *_: stopped.set())

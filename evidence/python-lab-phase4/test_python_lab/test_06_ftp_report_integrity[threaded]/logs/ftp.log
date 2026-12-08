@@ -1,0 +1,6 @@
+2026-12-07 19:38:48,420 INFO Servicio disponible en 127.0.0.1:51959
+2026-12-07 19:38:48,429 INFO Transferencia LIST completada (0 bytes).
+2026-12-07 19:38:49,540 INFO Transferencia STOR completada (1198 bytes).
+2026-12-07 19:38:49,541 INFO Transferencia RETR completada (1198 bytes).
+2026-12-07 19:38:49,563 INFO Transferencia RETR completada (1198 bytes).
+2026-12-07 19:38:49,867 INFO Servicio detenido.

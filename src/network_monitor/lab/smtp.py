@@ -110,7 +110,8 @@ class SMTPService(AsyncService):
             ),
             "127.0.0.1",
             settings.smtp_port,
-            reuse_address=False,
+            # POSIX needs reuse for immediate restart after accepted SMTP sessions.
+            reuse_address=os.name != "nt",
         )
         self.address = self.server.sockets[0].getsockname()
 

@@ -1,0 +1,18 @@
+From: monitor@monitor.test
+To: admin@monitor.test
+Subject: [DNM] Reporte de incidentes generado: mail-host
+Date: Tue, 08 Dec 2026 01:38:47 +0000
+Message-ID: <0d371683-69d2-4a5d-beb2-12bdc26e4393@monitor.test>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Dispositivo: mail-host
+Host registrado: router.monitor.test
+Dirección IP: 127.0.0.1
+Fecha y hora UTC: 2026-12-08T01:38:47.013094+00:00
+Tipo de incidente: Reporte de incidentes generado
+Descripción: Se generó un reporte del incidente.
+ID de incidente: fee25d11-0bfe-456f-88b4-bf9ba71c6405
+ID de reporte: b1c4a29d-58ae-4631-b1eb-6e1cb056296a
+Reporte: incident-b1c4a29d-58ae-4631-b1eb-6e1cb056296a.json
