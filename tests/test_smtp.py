@@ -1,7 +1,11 @@
 """Real local SMTP exchanges plus persistent outbox concurrency and recovery."""
 
 import json
+import shutil
+import socket
 import sqlite3
+import ssl
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -9,8 +13,115 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from network_monitor.notifications.delivery import DeliveryService, NotificationDispatcher
-from network_monitor.protocols.smtp import SMTPClient
+from network_monitor.protocols.smtp import SMTPClient, SMTPDeliveryError
 from network_monitor.storage import DeviceRegistry, Observation
+
+
+@pytest.fixture
+def authenticated_smtp(tmp_path):
+    controller_module = pytest.importorskip("aiosmtpd.controller")
+    smtp_module = pytest.importorskip("aiosmtpd.smtp")
+    openssl = shutil.which("openssl")
+    if not openssl:
+        pytest.skip("openssl is required to create the temporary TLS test certificate")
+    cert, key = tmp_path / "cert.pem", tmp_path / "key.pem"
+    subprocess.run(
+        [
+            openssl,
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-days",
+            "1",
+            "-keyout",
+            str(key),
+            "-out",
+            str(cert),
+            "-subj",
+            "/CN=localhost",
+            "-addext",
+            "subjectAltName=IP:127.0.0.1",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    state = {"messages": [], "authenticated": False, "encrypted": False}
+
+    class Handler:
+        async def handle_DATA(self, server, session, envelope):
+            state["messages"].append(envelope.content)
+            state["authenticated"] = session.authenticated
+            state["encrypted"] = bool(session.ssl)
+            return "250 Accepted"
+
+    def authenticate(server, session, envelope, mechanism, auth_data):
+        success = auth_data.login == b"sender@example.test" and auth_data.password == b"test-secret"
+        return smtp_module.AuthResult(success=success, handled=False)
+
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    controller = controller_module.Controller(
+        Handler(),
+        hostname="127.0.0.1",
+        port=port,
+        tls_context=context,
+        require_starttls=True,
+        auth_required=True,
+        authenticator=authenticate,
+    )
+    controller.start()
+    try:
+        yield port, cert, state
+    finally:
+        controller.stop()
+
+
+def test_authenticated_starttls_sends_only_after_encryption(
+    registry, authenticated_smtp, monkeypatch
+):
+    port, cert, state = authenticated_smtp
+    create_context = ssl.create_default_context
+    monkeypatch.setattr(
+        "network_monitor.protocols.smtp.ssl.create_default_context",
+        lambda: create_context(cafile=str(cert)),
+    )
+    from network_monitor.config import SMTPSettings
+
+    settings = SMTPSettings(
+        port=port, security="starttls", username="sender@example.test", password="test-secret"
+    )
+    assert SMTPClient(settings).check()["code"] == 250
+    incident(registry)
+    assert service(registry, settings).deliver_one()["status"] == "sent"
+    assert state["encrypted"] and state["authenticated"]
+    assert len(state["messages"]) == 1
+    with pytest.raises(SMTPDeliveryError) as error:
+        SMTPClient(replace(settings, password="incorrect")).notify("Test", "Body")
+    assert error.value.code == "authentication_failed"
+    assert not error.value.retryable
+    assert len(state["messages"]) == 1
+
+
+def test_starttls_rejects_untrusted_certificate(authenticated_smtp):
+    port, _, state = authenticated_smtp
+    from network_monitor.config import SMTPSettings
+
+    with pytest.raises(SMTPDeliveryError):
+        SMTPClient(SMTPSettings(port=port, security="starttls")).notify("Test", "Body")
+    assert state["messages"] == []
+
+
+def test_starttls_does_not_fall_back_to_plaintext(smtp_server):
+    settings, state = smtp_server
+    with pytest.raises(SMTPDeliveryError) as error:
+        SMTPClient(replace(settings, security="starttls")).notify("Test", "Body")
+    assert error.value.code == "unsupported"
+    assert state["messages"] == []
 
 
 @pytest.fixture

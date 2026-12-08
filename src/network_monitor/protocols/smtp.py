@@ -2,6 +2,7 @@
 
 import smtplib
 import socket
+import ssl
 import threading
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -108,12 +109,20 @@ class SMTPClient:
     def __init__(self, settings: SMTPSettings):
         self.settings = settings
 
+    def _connect(self, client):
+        client.connect(self.settings.host, self.settings.port)
+        client.ehlo_or_helo_if_needed()
+        if self.settings.security == "starttls":
+            client.starttls(context=ssl.create_default_context())
+            client.ehlo()
+        if self.settings.username:
+            client.login(self.settings.username, self.settings.password)
+
     def check(self):
         """Check greeting, EHLO and NOOP without sending a message."""
         client = _DeadlineSMTP(self.settings.timeout)
         try:
-            client.connect(self.settings.host, self.settings.port)
-            client.ehlo_or_helo_if_needed()
+            self._connect(client)
             code, _ = client.noop()
             if code != 250:
                 raise smtplib.SMTPResponseException(code, b"NOOP rejected")
@@ -144,11 +153,19 @@ class SMTPClient:
         accepted = False
         try:
             client = _DeadlineSMTP(self.settings.timeout)
-            client.connect(self.settings.host, self.settings.port)
+            self._connect(client)
             refused = client.send_message(message, from_addr=sender, to_addrs=[recipient])
             if refused:
                 raise smtplib.SMTPRecipientsRefused(refused)
             accepted = True
+        except smtplib.SMTPAuthenticationError as exc:
+            raise SMTPDeliveryError(
+                "authentication_failed",
+                "El servidor rechazó la autenticación SMTP; "
+                "revisa usuario y contraseña de aplicación.",
+                retryable=400 <= exc.smtp_code < 500,
+                smtp_code=exc.smtp_code,
+            ) from exc
         except smtplib.SMTPRecipientsRefused as exc:
             code = next(iter(exc.recipients.values()))[0]
             raise SMTPDeliveryError(

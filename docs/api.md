@@ -151,3 +151,25 @@ El servidor admite HTTP/1.1 persistente, `Content-Length`, cuerpos recibidos por
 solicitudes consecutivas en un socket. Los límites son 16 KiB de encabezados y 64 KiB de
 cuerpo. Requiere `Host` y rechaza encabezados duplicados, `Transfer-Encoding` y `Expect`.
 No ofrece autenticación, TLS ni una implementación completa de HTTP; úsalo en el laboratorio local.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [src/network_monitor/web/http.py](../src/network_monitor/web/http.py) | Define Request, delimitación, rutas, validación y construcción de respuestas HTTP/JSON. |
+| [src/network_monitor/web/server.py](../src/network_monitor/web/server.py) | Transporta las solicitudes y respuestas por sockets en ambas modalidades. |
+| [src/network_monitor/web/static/app.js](../src/network_monitor/web/static/app.js) | Consume las rutas documentadas mediante fetch y refleja sus estados en el panel. |
+| [src/network_monitor/web/dns_jobs.py](../src/network_monitor/web/dns_jobs.py) | Gestiona las consultas DNS temporales solicitadas por HTTP. |
+| [src/network_monitor/monitoring/coordinator.py](../src/network_monitor/monitoring/coordinator.py) | Admite tareas de monitoreo y ofrece su consulta persistente. |
+| [src/network_monitor/storage/administration.py](../src/network_monitor/storage/administration.py) | Resuelve listas, filtros, paginación y estadísticas de los recursos. |
+| [src/network_monitor/storage/reports.py](../src/network_monitor/storage/reports.py) | Proporciona documentos y estados de reportes usados por las rutas de consulta y descarga. |
+| [src/network_monitor/web](../src/network_monitor/web) | Agrupa transporte, aplicación HTTP y presentación sin incluir los clientes de protocolos externos. |
+| [tests/test_administration_api.py](../tests/test_administration_api.py) | Valida rutas, filtros y respuestas de administración. |
+| [tests/test_server.py](../tests/test_server.py) | Comprueba HTTP por sockets, persistencia de conexiones y errores de transporte. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

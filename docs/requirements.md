@@ -23,8 +23,9 @@ de comprobaciones presenciales.
 | Automatización | CLI Python para operación y supervisión; 16 envoltorios Bash opcionales; [referencia actual](python-lab-migration.md) |
 
 El monitoreo es a petición, no periódico. Un timeout no demuestra una caída física.
-Los contadores son acumulados. No se incluyen autenticación/TLS ni despliegue productivo;
-consulta los límites de cada protocolo antes de interpretar sus resultados.
+Los contadores son acumulados. No se incluyen autenticación HTTP, HTTPS ni despliegue productivo;
+el cliente SMTP sí admite STARTTLS y autenticación para correo externo.
+Consulta los límites de cada protocolo antes de interpretar sus resultados.
 
 ## Diez escenarios obligatorios
 
@@ -163,3 +164,26 @@ y el manejo de errores; esa evaluación humana no la certifica pytest.
 | 12 | Escenarios del PDF y evidencia | Completado en laboratorio local controlado |
 | 13 | Operación y demostración automatizadas | Completado; pruebas con servicios controlados |
 | 14 | README, guías y resumen en español | Completado |
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [PROYECTO FINAL.pdf](../PROYECTO%20FINAL.pdf) | Es el enunciado que la matriz traduce a requisitos y escenarios comprobables. |
+| [tests/acceptance/test_scenarios.py](../tests/acceptance/test_scenarios.py) | Ejecuta escenarios integrados con servicios controlados y ambas modalidades HTTP. |
+| [tests/acceptance/test_python_lab.py](../tests/acceptance/test_python_lab.py) | Repite escenarios con supervisor operativo y comprueba reinicio/límites. |
+| [tests/acceptance/helpers.py](../tests/acceptance/helpers.py) | Comparte clientes y utilidades necesarias para los escenarios. |
+| [tests/acceptance/conftest.py](../tests/acceptance/conftest.py) | Prepara entornos, variantes y ciclo de ejecución de la aceptación. |
+| [tests/acceptance/reporting.py](../tests/acceptance/reporting.py) | Reúne resultados, trazas y artefactos para generar el informe y manifiesto. |
+| [tests/acceptance/test_reporting.py](../tests/acceptance/test_reporting.py) | Verifica que la evidencia incompleta no se publique como aceptación completa. |
+| [evidence/python-lab-phase4](../evidence/python-lab-phase4) | Conserva el informe, hashes, correos y reportes de la aceptación de fase 4. |
+| [evidence/objective-12](../evidence/objective-12) | Mantiene la evidencia anterior para comparación histórica. |
+| [docs/phase5-validation.json](phase5-validation.json) | Documenta una validación desde clon limpio y las versiones usadas entonces. |
+| [src/network_monitor/demo_command.py](../src/network_monitor/demo_command.py) | Permite demostrar el recorrido integrado, sin sustituir la aceptación completa. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

@@ -162,3 +162,26 @@ Al extender una operación que accede a red, mantén sus límites de tiempo/tama
 separación de almacenamiento y semántica de errores. Si cambias un estado o recurso,
 actualiza la API, los scripts, el panel y la documentación relacionada. Las futuras
 migraciones deben conservar los datos y rechazar versiones posteriores desconocidas.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [src/network_monitor/__main__.py](../src/network_monitor/__main__.py) | Une la interfaz de consola con los adaptadores de comandos. |
+| [src/network_monitor/runtime.py](../src/network_monitor/runtime.py) | Construye las dependencias cuyos métodos se recorren en la guía. |
+| [src/network_monitor/monitoring/service.py](../src/network_monitor/monitoring/service.py) | Genera observaciones sin persistirlas ni gestionar sockets HTTP. |
+| [src/network_monitor/monitoring/coordinator.py](../src/network_monitor/monitoring/coordinator.py) | Ejecuta y recupera tareas, aplicando los límites de concurrencia. |
+| [src/network_monitor/storage](../src/network_monitor/storage) | Implementa esquema, repositorios, idempotencia y reservas durables. |
+| [src/network_monitor/notifications/delivery.py](../src/network_monitor/notifications/delivery.py) | Adapta un trabajo de correo persistido a una entrega SMTP. |
+| [src/network_monitor/reports/service.py](../src/network_monitor/reports/service.py) | Implementa el documento inmutable y su publicación verificada. |
+| [src/network_monitor/web](../src/network_monitor/web) | Expone las capacidades mediante API y panel. |
+| [src/network_monitor/lab](../src/network_monitor/lab) | Implementa los servicios y su administración separados del monitor. |
+| [tests/test_workflow.py](../tests/test_workflow.py) | Verifica cómo colaboran los módulos en el flujo completo. |
+| [tests/test_monitoring_storage.py](../tests/test_monitoring_storage.py) | Comprueba invariantes del almacenamiento descritas en la guía. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

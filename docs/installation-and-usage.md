@@ -69,6 +69,8 @@ en su directorio actual si omites `--env-file`.
 | `SNMP_HOST`, `SNMP_PORT`, `SNMP_COMMUNITY` | `127.0.0.1`, `1161`, `monitorlab`; agente predeterminado para consultas y demo |
 | `SNMP_TIMEOUT`, `SNMP_RETRIES`, `SNMP_POLL_TIMEOUT`, `SNMP_MAX_VARIABLES` | `3` segundos, `1`, `30` segundos, `4096`; espera, reintentos, plazo total y límite de recorrido |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_TO` | `127.0.0.1`, `1025`, `monitor@monitor.test`, `admin@monitor.test` |
+| `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD` | `none`, vacíos; usa `starttls` y credenciales para SMTP autenticado externo |
+| `DNM_LAB_SMTP_PORT` | `1025`; puerto del buzón local cuando `SMTP_HOST` apunta a un servidor externo |
 | `SMTP_TIMEOUT`, `SMTP_MAX_ATTEMPTS`, `SMTP_RETRY_DELAY` | `10` segundos, `3`, `5` segundos; espera por socket, intentos y espera inicial. La conversación SMTP tiene un plazo total de `SMTP_TIMEOUT × 10` |
 | `DNS_HOST`, `DNS_PORT`, `DNS_TIMEOUT` | `127.0.0.1`, `1053`, `3` segundos; servidor explícito y plazo de resolución |
 | `DNM_LAB_DIRECTORY` | `data/lab`; correo, FTP, registros y estado del supervisor |
@@ -81,6 +83,46 @@ Las direcciones de correo deben ser direcciones ASCII individuales, sin saltos d
 
 `SNMP_PORT` configura el destino predeterminado, no los dispositivos registrados: cada
 registro conserva su propio `snmp_port`, que vale **161 si se omite**.
+
+### Enviar alertas a Gmail
+
+El SMTP local conserva EML y no retransmite a Internet. Para enviar a Gmail puedes
+usar `smtp.gmail.com:587` con STARTTLS y una cuenta remitente autenticada.
+En esa cuenta activa la verificación en dos pasos y crea una
+[contraseña de aplicación](https://support.google.com/accounts/answer/185833?hl=es).
+No uses la contraseña habitual de Google.
+
+Desde la raíz del proyecto ejecuta:
+
+```bash
+.venv/bin/python scripts/configure_gmail.py
+```
+
+El configurador pregunta la cuenta remitente (por defecto
+`car.vaz.montero@gmail.com`) y pide la contraseña de aplicación con
+entrada oculta. Autentica mediante STARTTLS y envía un correo de prueba a
+`car.vaz.montero@gmail.com`. Solo tras la aceptación SMTP guarda la
+configuración en `.env`, excluido de Git y con permisos de lectura/escritura para
+su propietario. La contraseña se guarda localmente en ese archivo; también es
+posible proporcionar `SMTP_PASSWORD` mediante una variable del proceso.
+
+Reinicia la aplicación con el comando habitual para que las nuevas alertas usen
+esa configuración:
+
+```bash
+.venv/bin/python -m network_monitor --env-file .env start
+```
+
+DNS, SNMP y FTP pueden seguir usando el laboratorio local aunque el SMTP sea externo.
+El comando `doctor` comprueba también STARTTLS y autenticación sin enviar mensajes.
+Las notificaciones ya intentadas conservan su remitente y destinatario originales;
+las nuevas toman los valores actualizados. La aceptación SMTP no garantiza la
+ubicación en Recibidos: revisa también Spam.
+
+Para otro proveedor configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_TO`,
+`SMTP_SECURITY=starttls`, `SMTP_USERNAME` y `SMTP_PASSWORD`. Se verifican los
+certificados TLS con las autoridades de confianza del sistema. Si STARTTLS falla,
+no se envían credenciales ni mensajes sin cifrar.
 
 ## Arranque y comprobación
 
@@ -294,3 +336,27 @@ borrado automático del historial ni comando de reinicialización destructiva.
 | Un contador grande aparece como texto en HTTP | La API preserva su precisión para JavaScript; el reporte descargado conserva su JSON original |
 | `demo` rechaza `--serve` | Selecciona `--mode threaded` o `--mode select`; no se combina con `both` |
 | Una tarea tarda en reaparecer tras un fallo abrupto | Su reserva puede seguir vigente; no borres el registro para forzar una segunda ejecución |
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [pyproject.toml](../pyproject.toml) | Declara Python mínimo y extras dev/lab que deben instalarse. |
+| [.env.example](../.env.example) | Proporciona la plantilla de configuración de servicios locales. |
+| [src/network_monitor/config.py](../src/network_monitor/config.py) | Carga el archivo seleccionado, aplica prioridades y valida valores. |
+| [src/network_monitor/__main__.py](../src/network_monitor/__main__.py) | Interpreta los comandos y opciones de operación documentados. |
+| [src/network_monitor/start_command.py](../src/network_monitor/start_command.py) | Ejecuta laboratorio y diagnóstico antes de servir HTTP. |
+| [src/network_monitor/lab/config.py](../src/network_monitor/lab/config.py) | Determina listeners del laboratorio y permite SMTP externo con servicios locales. |
+| [src/network_monitor/lab/control.py](../src/network_monitor/lab/control.py) | Inicia, consulta y detiene una instancia del laboratorio. |
+| [scripts/configure_gmail.py](../scripts/configure_gmail.py) | Pide la credencial oculta, prueba el envío Gmail y guarda la configuración local. |
+| [src/network_monitor/doctor_command.py](../src/network_monitor/doctor_command.py) | Comprueba servicios configurados sin crear incidentes ni enviar correos. |
+| [tests/test_config.py](../tests/test_config.py) | Verifica prioridades, rutas y rechazo de configuración inválida. |
+| [tests/test_configure_gmail.py](../tests/test_configure_gmail.py) | Verifica que el configurador guarde datos solo tras la prueba exitosa. |
+| [scripts](../scripts) | Automatiza preparación, arranque y diagnóstico con envoltorios opcionales. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

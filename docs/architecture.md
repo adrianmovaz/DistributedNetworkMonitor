@@ -197,6 +197,30 @@ el cliente lo informa y no marca verificación exitosa.
 ## Alcance
 
 El sistema ejecuta sondeos a petición, sin programador periódico. No incluye autenticación
-HTTP, TLS, retención automática ni despliegue productivo. La comparación de modalidades
+HTTP, HTTPS, retención automática ni despliegue productivo. El cliente SMTP sí admite
+STARTTLS y autenticación para servidores externos. La comparación de modalidades
 se encuentra en [requisitos y evidencias](requirements.md): usa el mismo trabajo y
 registra tiempos/hilos, sin extrapolar una prueba local a capacidad de producción.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [src/network_monitor/runtime.py](../src/network_monitor/runtime.py) | Es el punto de composición: crea objetos y conecta las dependencias del diagrama. |
+| [src/network_monitor/lifecycle.py](../src/network_monitor/lifecycle.py) | Registra recursos, solicita parada y ejecuta limpieza independiente. |
+| [src/network_monitor/web/server.py](../src/network_monitor/web/server.py) | Implementa los dos modelos HTTP: hilos y select. |
+| [src/network_monitor/monitoring/coordinator.py](../src/network_monitor/monitoring/coordinator.py) | Coordina capacidad, cola, trabajadores y recuperación de tareas. |
+| [src/network_monitor/storage/monitoring.py](../src/network_monitor/storage/monitoring.py) | Confirma observación, estado, incidente y trabajos asociados en una transacción. |
+| [src/network_monitor/storage/jobs.py](../src/network_monitor/storage/jobs.py) | Gestiona propietarios, reservas y exclusión de tareas activas por dispositivo. |
+| [src/network_monitor/notifications/delivery.py](../src/network_monitor/notifications/delivery.py) | Consume notificaciones sin mantener el bloqueo de almacenamiento durante SMTP. |
+| [src/network_monitor/reports/service.py](../src/network_monitor/reports/service.py) | Coordina generación, publicación local y verificación FTP. |
+| [src/network_monitor/lab](../src/network_monitor/lab) | Contiene el supervisor y los servidores locales, separados del proceso HTTP. |
+| [tests/test_coordinator.py](../tests/test_coordinator.py) | Comprueba límites y coordinación de trabajos. |
+| [tests/test_lifecycle.py](../tests/test_lifecycle.py) | Comprueba liberación de recursos ante fallos de inicio o cierre. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

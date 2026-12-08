@@ -77,7 +77,7 @@ def load_lab_settings(env_file=None, *, environ=None):
     """Read without opening listeners or creating directories (including validate-only)."""
     settings = load_settings(env_file, environ=environ)
     _, values = lab_environment(env_file, environ=environ)
-    for target in (settings.dns, settings.snmp, settings.smtp, settings.ftp):
+    for target in (settings.dns, settings.snmp, settings.ftp):
         if target.host != "127.0.0.1":
             raise ValueError("El laboratorio requiere destinos 127.0.0.1; usa start --no-lab.")
     try:
@@ -85,7 +85,11 @@ def load_lab_settings(env_file=None, *, environ=None):
             directory=load_lab_directory(env_file, environ=environ),
             dns_port=settings.dns.port,
             snmp_port=settings.snmp.port,
-            smtp_port=settings.smtp.port,
+            smtp_port=(
+                settings.smtp.port
+                if settings.smtp.host == "127.0.0.1"
+                else int(values.get("DNM_LAB_SMTP_PORT", 1025))
+            ),
             ftp_port=settings.ftp.port,
             ftp_user=settings.ftp.user,
             ftp_password=settings.ftp.password,

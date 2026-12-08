@@ -548,3 +548,28 @@ Se validó macOS con Python 3.14.6, dnspython 2.9.2, PySNMP 7.1.35, aiosmtpd 1.4
 psutil 7.2.2, pytest 9.2.0 y Ruff 0.17.6. Python 3.11, Linux y Windows siguen pendientes
 de ejecución específica. Las dependencias conservan los rangos declarados; el informe
 registra las versiones efectivamente resueltas para esta entrega.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [src/network_monitor/lab/config.py](../src/network_monitor/lab/config.py) | Distingue configuración de servicios locales y destinos de los clientes. |
+| [src/network_monitor/lab/base.py](../src/network_monitor/lab/base.py) | Proporciona utilidades compartidas de concurrencia y ciclo de vida. |
+| [src/network_monitor/lab/runtime.py](../src/network_monitor/lab/runtime.py) | Compone y revierte el arranque de DNS, SNMP, SMTP y FTP. |
+| [src/network_monitor/lab/control.py](../src/network_monitor/lab/control.py) | Coordina procesos mediante bloqueos, identidad y canal de control. |
+| [src/network_monitor/lab/supervisor.py](../src/network_monitor/lab/supervisor.py) | Ejecuta el laboratorio como proceso independiente y conserva su estado. |
+| [src/network_monitor/lab/dns.py](../src/network_monitor/lab/dns.py) | Implementa respuestas DNS del laboratorio por UDP/TCP. |
+| [src/network_monitor/lab/snmp.py](../src/network_monitor/lab/snmp.py) | Expone métricas reales del anfitrión en un agente SNMP de lectura. |
+| [src/network_monitor/lab/smtp.py](../src/network_monitor/lab/smtp.py) | Persiste correos locales y sobres SMTP recibidos. |
+| [src/network_monitor/lab/ftp.py](../src/network_monitor/lab/ftp.py) | Implementa el servidor FTP con sockets, rutas limitadas y puertos pasivos. |
+| [tests/test_lab.py](../tests/test_lab.py) | Verifica interoperabilidad de los cuatro servicios. |
+| [tests/test_lab_control.py](../tests/test_lab_control.py) | Verifica supervisor, propiedad, parada, reinicio y arranque integrado. |
+| [tests/acceptance/test_python_lab.py](../tests/acceptance/test_python_lab.py) | Ejecuta aceptación contra el supervisor operativo. |
+| [docs/phase5-validation.json](phase5-validation.json) | Registra la validación histórica de entrega, no la ejecución actual con los cambios posteriores. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

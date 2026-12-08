@@ -60,3 +60,23 @@ presentación. La plataforma validada y los límites se detallan en la guía de 
 Consulta [instalación](installation-and-usage.md), [scripts](scripts.md),
 [arquitectura](architecture.md), [protocolos](protocols.md) y
 [requisitos/evidencias](requirements.md) para los detalles.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [src/network_monitor/runtime.py](../src/network_monitor/runtime.py) | Conecta los componentes cuya capacidad se resume aquí. |
+| [src/network_monitor/web](../src/network_monitor/web) | Implementa administración HTTP y panel. |
+| [src/network_monitor/protocols](../src/network_monitor/protocols) | Implementa los clientes DNS, SNMP, SMTP y FTP; HTTP está en web/. |
+| [src/network_monitor/storage](../src/network_monitor/storage) | Conserva resultados, incidentes y trabajos de entrega. |
+| [src/network_monitor/demo_command.py](../src/network_monitor/demo_command.py) | Demuestra el recorrido integrado de disponibilidad, caída y recuperación. |
+| [tests/acceptance](../tests/acceptance) | Ejecuta los escenarios que sustentan las capacidades de aceptación. |
+| [docs/requirements.md](requirements.md) | Desglosa qué evidencia corresponde a cada requisito del resumen. |
+| [evidence/python-lab-phase4](../evidence/python-lab-phase4) | Permite revisar el respaldo histórico de las comprobaciones resumidas. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

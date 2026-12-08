@@ -375,6 +375,22 @@ def test_configuration_is_separate_validates_conflicts_and_anchors_paths(tmp_pat
         load_lab_settings(config, environ={"DNM_PORT": "30001"})
 
 
+def test_external_smtp_coexists_with_local_lab(tmp_path):
+    config = tmp_path / ".env"
+    config.write_text(
+        "SMTP_HOST=smtp.gmail.com\nSMTP_PORT=587\nSMTP_SECURITY=starttls\n"
+        "SMTP_USERNAME=sender@example.test\nSMTP_PASSWORD=test-secret\n"
+    )
+    settings = load_lab_settings(config, environ={})
+    assert settings.smtp_port == 1025
+    assert settings.dns_port == 1053
+    assert settings.snmp_port == 1161
+    assert settings.ftp_port == 2121
+    assert load_lab_settings(config, environ={"DNM_LAB_SMTP_PORT": "1026"}).smtp_port == 1026
+    with pytest.raises(ValueError):
+        load_lab_settings(config, environ={"DNM_LAB_SMTP_PORT": "2121"})
+
+
 def test_foreground_entrypoint_stops_on_signal_without_docker(tmp_path):
     config = tmp_path / ".env"
     # Reserve ports until the configuration is written; release just before starting.

@@ -81,12 +81,24 @@ class SMTPSettings:
     timeout: float = 10
     max_attempts: int = 3
     retry_delay: float = 5
+    security: str = "none"
+    username: str = ""
+    password: str = field(default="", repr=False)
 
     def __post_init__(self):
         _required("SMTP_HOST", self.host)
         _port("SMTP_PORT", self.port)
         _timeout("SMTP_TIMEOUT", self.timeout)
         _timeout("SMTP_RETRY_DELAY", self.retry_delay)
+        if self.security not in {"none", "starttls"}:
+            raise ValueError("SMTP_SECURITY must be none or starttls")
+        if bool(self.username) != bool(self.password):
+            raise ValueError("SMTP_USERNAME and SMTP_PASSWORD must be configured together")
+        if self.username and self.security != "starttls":
+            raise ValueError("SMTP_SECURITY must be starttls when using authentication")
+        for name, value in (("SMTP_USERNAME", self.username), ("SMTP_PASSWORD", self.password)):
+            if any(ord(char) < 32 or ord(char) == 127 for char in value):
+                raise ValueError(f"{name} must not contain control characters")
         if not 1 <= self.max_attempts <= 10:
             raise ValueError("SMTP_MAX_ATTEMPTS must be between 1 and 10")
         for name, value in (("SMTP_FROM", self.sender), ("SMTP_TO", self.recipient)):
@@ -244,6 +256,9 @@ class Settings:
                 timeout=number("SMTP_TIMEOUT", 10, float),
                 max_attempts=number("SMTP_MAX_ATTEMPTS", 3),
                 retry_delay=number("SMTP_RETRY_DELAY", 5, float),
+                security=env.get("SMTP_SECURITY", "none"),
+                username=env.get("SMTP_USERNAME", ""),
+                password=env.get("SMTP_PASSWORD", ""),
             ),
             dns=DNSSettings(
                 host=env.get("DNS_HOST", "127.0.0.1"),

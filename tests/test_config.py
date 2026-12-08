@@ -82,6 +82,9 @@ def test_default_file_is_local_and_memory_path_is_preserved(tmp_path, monkeypatc
         ("SMTP_FROM", "invalid"),
         ("SMTP_TO", "user@"),
         ("SMTP_TO", "a@test,b@test"),
+        ("SMTP_SECURITY", "invalid"),
+        ("SMTP_USERNAME", "user@example.test"),
+        ("SMTP_PASSWORD", "secret"),
         ("DNS_HOST", ""),
         ("DNS_HOST", "not-an-ip.test"),
         ("DNS_PORT", "0"),
@@ -110,6 +113,25 @@ def test_protocol_configuration_and_secrets():
     assert settings.snmp.retries == 0
     assert "private-ftp-password" not in repr(settings)
     assert "private-community" not in repr(settings)
+
+
+def test_authenticated_smtp_requires_tls_and_hides_password():
+    env = {
+        "SMTP_HOST": "smtp.gmail.com",
+        "SMTP_PORT": "587",
+        "SMTP_SECURITY": "starttls",
+        "SMTP_USERNAME": "sender@example.test",
+        "SMTP_PASSWORD": "private-smtp-password",
+    }
+    settings = Settings.from_env(env)
+    assert settings.smtp.security == "starttls"
+    assert settings.smtp.username == "sender@example.test"
+    assert settings.smtp.password == "private-smtp-password"
+    assert "private-smtp-password" not in repr(settings)
+    with pytest.raises(ValueError, match="SMTP_SECURITY"):
+        Settings.from_env({**env, "SMTP_SECURITY": "none"})
+    with pytest.raises(ValueError, match="SMTP_PASSWORD"):
+        Settings.from_env({**env, "SMTP_PASSWORD": "secret\n"})
 
 
 def test_check_config_has_no_runtime_side_effects(tmp_path, monkeypatch, capsys):

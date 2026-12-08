@@ -53,6 +53,12 @@ Los archivos FTP y correos EML se conservan en `data/lab/`. Para leer un correo 
 `lab mail show ID`. Para ejecutar solamente HTTP usa `python -m network_monitor --env-file .env`
 o `scripts/run.sh`.
 
+Para enviar alertas a una cuenta Gmail real, ejecuta
+`.venv/bin/python scripts/configure_gmail.py`: solicita una contraseña de aplicación
+de Google con entrada oculta y envía un correo de prueba antes de guardar la
+configuración. Reinicia la aplicación después. Consulta
+[la configuración de Gmail](docs/installation-and-usage.md#enviar-alertas-a-gmail).
+
 ## Flujo implementado
 
 1. Un administrador registra un dispositivo y solicita monitoreo por HTTP o `monitor.sh`.
@@ -130,6 +136,7 @@ del laboratorio, detenla y vuelve a iniciarla.
 | Guía | Contenido |
 | --- | --- |
 | [Resumen rápido](docs/resumen-ejecutivo.md) | Capacidades, validación y estado de los 14 objetivos |
+| [Guía de exposición](docs/expo.md) | Protocolos, código, sincronización y mapas de documentos, archivos y directorios |
 | [Instalación y uso](docs/installation-and-usage.md) | Preparación, configuración, operación y diagnóstico |
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
@@ -159,6 +166,25 @@ evidence/python-lab-phase4/ Aceptación con servicios controlados y operativos
 docs/                     Guías en español
 ```
 
-Es un sistema para laboratorio local: no incluye autenticación HTTP, TLS, sondeo periódico
+Es un sistema para laboratorio local: no incluye autenticación HTTP, HTTPS, sondeo periódico
 ni retención automática del historial. Los contadores SNMP son acumulados, no tasas.
 Las dependencias están declaradas por rangos en `pyproject.toml`; no hay archivo de bloqueo.
+
+## Archivos y directorios relacionados
+
+Este mapa conecta el documento con la implementación. Los directorios de ejecución
+como `data/` se explican en el [mapa de exposición](docs/expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
+
+| Archivo o directorio | Relación y funcionamiento |
+| --- | --- |
+| [pyproject.toml](pyproject.toml) | Define la instalación, dependencias y comando dnm que se usan en el inicio rápido. |
+| [src/network_monitor/__main__.py](src/network_monitor/__main__.py) | Recibe los comandos documentados y selecciona la operación Python. |
+| [src/network_monitor/runtime.py](src/network_monitor/runtime.py) | Compone el servidor, almacenamiento y trabajadores del flujo integrado. |
+| [scripts](scripts) | Ofrece accesos operativos; los envoltorios delegan a la CLI Python. |
+| [docs](docs) | Desarrolla cada tema enlazado por el índice del README. |
+| [tests/acceptance](tests/acceptance) | Verifica los escenarios integrados descritos en demostración y pruebas. |
+| [evidence/python-lab-phase4](evidence/python-lab-phase4) | Conserva la evidencia de aceptación citada en el documento. |
+
+**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
+qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
+prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.
