@@ -13,6 +13,7 @@ from network_monitor.config import Settings, load_settings
 @dataclass(frozen=True)
 class LabSettings:
     directory: Path = Path("data/lab")
+    database: str | None = None
     dns_port: int = 1053
     snmp_port: int = 1161
     smtp_port: int = 1025
@@ -83,6 +84,7 @@ def load_lab_settings(env_file=None, *, environ=None):
     try:
         lab = LabSettings(
             directory=load_lab_directory(env_file, environ=environ),
+            database=settings.database if settings.database != ":memory:" else None,
             dns_port=settings.dns.port,
             snmp_port=settings.snmp.port,
             smtp_port=(

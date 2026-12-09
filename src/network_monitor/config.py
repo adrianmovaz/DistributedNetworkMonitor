@@ -1,5 +1,3 @@
-"""Validated application/client configuration; local listeners are checked separately."""
-
 import math
 import os
 from collections.abc import Mapping
@@ -271,13 +269,7 @@ class Settings:
 def load_settings(
     env_file: str | Path | None = None, *, environ: Mapping[str, str] | None = None
 ) -> Settings:
-    """Load defaults < .env < process environment without mutating os.environ.
 
-    Explicit files must exist. Without one, only .env in the current directory is
-    considered. Relative database paths are anchored to the configuration file's
-    directory (or the working directory if no file exists). Values are literal;
-    shell-style variable expansion is deliberately not performed.
-    """
     path = Path(env_file).expanduser().resolve() if env_file is not None else Path.cwd() / ".env"
     if env_file is not None and not path.is_file():
         raise ValueError(f"Configuration file not found: {path}")

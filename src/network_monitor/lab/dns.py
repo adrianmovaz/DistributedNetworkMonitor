@@ -1,7 +1,10 @@
 """Small authoritative local zone, with genuine DNS UDP and TCP messages."""
 
 import socketserver
+import sqlite3
 import struct
+from contextlib import closing
+from pathlib import Path
 
 import dns.exception
 import dns.flags
@@ -12,6 +15,7 @@ import dns.rdataclass
 import dns.rdatatype
 import dns.rrset
 
+from network_monitor.device_dns import device_records
 from network_monitor.lab.base import SocketService, TCPServer, UDPServer, read_exact
 
 RECORDS = {
@@ -23,7 +27,7 @@ RECORDS = {
 }
 
 
-def response(wire, *, tcp=False):
+def response(wire, *, tcp=False, database=None):
     try:
         query = dns.message.from_wire(wire)
         if query.flags & dns.flags.QR:
@@ -44,10 +48,28 @@ def response(wire, *, tcp=False):
                 answer.set_rcode(dns.rcode.REFUSED)
             else:
                 answer.flags |= dns.flags.AA
-                value = RECORDS.get((name, kind))
+                records = dict(RECORDS)
+                if database and (name, kind) not in RECORDS:
+                    try:
+                        with closing(
+                            sqlite3.connect(
+                                Path(database).resolve().as_uri() + "?mode=ro", uri=True, timeout=1
+                            )
+                        ) as connection:
+                            connection.row_factory = sqlite3.Row
+                            devices = connection.execute(
+                                "SELECT id,name,host FROM devices"
+                            ).fetchall()
+                            records.update(device_records(devices)[0])
+                    except sqlite3.Error:
+                        # The HTTP registry may not exist yet during integrated startup.
+                        if Path(database).exists():
+                            answer.set_rcode(dns.rcode.SERVFAIL)
+                            return answer.to_wire()
+                value = records.get((name, kind))
                 if value:
                     answer.answer.append(dns.rrset.from_text(name, 60, "IN", kind, value))
-                elif name not in {record[0] for record in RECORDS}:
+                elif name not in {record[0] for record in records}:
                     answer.set_rcode(dns.rcode.NXDOMAIN)
         return answer.to_wire(max_size=65535 if tcp else 512, prefer_truncation=True)
     except (dns.exception.DNSException, ValueError):
@@ -78,7 +100,9 @@ class DNSService:
                         size = struct.unpack("!H", read_exact(self.rfile, 2))[0]
                         if not 12 <= size <= 8192:
                             return
-                        answer = response(read_exact(self.rfile, size), tcp=True)
+                        answer = response(
+                            read_exact(self.rfile, size), tcp=True, database=settings.database
+                        )
                         if answer:
                             self.wfile.write(struct.pack("!H", len(answer)) + answer)
                 except (OSError, EOFError):
@@ -86,7 +110,7 @@ class DNSService:
 
         class UDPHandler(socketserver.BaseRequestHandler):
             def handle(self):
-                answer = response(self.request[0])
+                answer = response(self.request[0], database=settings.database)
                 if answer:
                     self.request[1].sendto(answer, self.client_address)
 

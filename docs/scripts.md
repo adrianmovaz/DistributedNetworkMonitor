@@ -13,13 +13,6 @@ operaciones de ayuda, un entorno `.venv` preparado. Cada uno admite
 `--help` en español sin necesitar servicios activos. Usan modo estricto de Bash y
 las funciones de [`lib/common.sh`](../scripts/lib/common.sh).
 
-Para la exposición se agregan `scripts/expo.sh` y los accesos numerados de
-[`scripts/expo/`](../scripts/expo/). La guía de
-[escenarios de exposición](escenarios-exposicion.md) detalla el orden y las comprobaciones.
-`scripts/expo.sh todos` ejecuta 24 casos operativos aislados; `scripts/expo.sh completa`
-genera aceptación de ambos entornos. Estos accesos no leen `.env` salvo el paso Gmail
-opcional. Su ayuda general funciona sin entorno; los accesos numerados usan `.venv`.
-
 Los comandos de aplicación aceptan `--env-file RUTA` y usan `.env` de la raíz por defecto.
 `lab` y `logs` también aceptan `--env-file RUTA`; por defecto eligen `.env` y usan
 `.env.example` si falta. `setup`, `check` y `scenarios` tienen sus propias opciones.
@@ -267,27 +260,3 @@ cierre ordenado al recibir SIGINT/SIGTERM. Los scripts que delegan en pip o pyte
 pueden propagar otros códigos de esas herramientas; no interpretes todos como errores de argumentos.
 `scenarios` propaga pytest y devuelve error si falta parte de la aceptación. Para automatizar,
 comprueba también el JSON y los estados persistentes, especialmente después de una pasada de entregas.
-
-## Archivos y directorios relacionados
-
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
-| --- | --- |
-| [scripts/lib/common.sh](../scripts/lib/common.sh) | Comparte raíz del checkout, intérprete, PYTHONPATH y comprobaciones entre envoltorios. |
-| [scripts/setup.sh](../scripts/setup.sh) | Prepara entorno, instala dependencias y conserva una configuración existente. |
-| [scripts/start.sh](../scripts/start.sh) | Delega a start: laboratorio, diagnóstico y HTTP. |
-| [scripts/run.sh](../scripts/run.sh) | Delega al arranque de solo HTTP con la configuración seleccionada. |
-| [scripts/check.sh](../scripts/check.sh) | Orquesta verificaciones de pruebas, estilo, dependencias y configuración. |
-| [scripts/scenarios.sh](../scripts/scenarios.sh) | Lanza aceptación y elige un destino nuevo de evidencia. |
-| [scripts/configure_gmail.py](../scripts/configure_gmail.py) | Complementa los scripts Bash con configuración interactiva de Gmail en Python. |
-| [src/network_monitor/__main__.py](../src/network_monitor/__main__.py) | Recibe las opciones finales enviadas por los envoltorios. |
-| [src/network_monitor/lab/command.py](../src/network_monitor/lab/command.py) | Atiende comandos de servicios, correo local y registros. |
-| [tests/test_scripts.py](../tests/test_scripts.py) | Verifica argumentos, rutas, errores y delegación de los scripts. |
-| [tests/test_operations.py](../tests/test_operations.py) | Comprueba diagnóstico, demostración y operación de la CLI. |
-| [scripts](../scripts) | Contiene también dns/snmp/monitor/history/notifications/reports/ftp/doctor/demo/lab/logs; el mapa de comandos está en expo.md. |
-
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

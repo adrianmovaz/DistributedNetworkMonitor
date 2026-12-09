@@ -7,6 +7,7 @@ from collections import deque
 from dataclasses import asdict
 from uuid import uuid4
 
+from network_monitor.device_dns import ZONE
 from network_monitor.monitoring.coordinator import MonitoringBusy
 from network_monitor.protocols.dns import DNSQueryError, validate_query
 
@@ -24,6 +25,8 @@ class DNSJobs:
         self._thread.start()
 
     def submit(self, name, record_type):
+        if isinstance(name, str) and name.strip() and "." not in name.strip():
+            name = f"{name.strip()}.{ZONE}"
         name, record_type = validate_query(name, record_type)
         job = {"id": str(uuid4()), "name": name, "record_type": record_type, "status": "queued"}
         with self._lock:

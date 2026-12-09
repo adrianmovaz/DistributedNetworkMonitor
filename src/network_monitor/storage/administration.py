@@ -3,6 +3,8 @@
 import json
 from datetime import datetime, timedelta, timezone
 
+from network_monitor.device_dns import device_records
+
 
 class AdministrationStore:
     def __init__(self, connection, lock):
@@ -69,6 +71,10 @@ class AdministrationStore:
         query += f" ORDER BY {ordering} LIMIT ? OFFSET ?"
         with self._lock:
             rows = [dict(row) for row in self._db.execute(query, [*values, limit + 1, offset])]
+            if resource == "devices":
+                aliases = device_records(self._db.execute("SELECT id,name,host FROM devices"))[1]
+                for row in rows:
+                    row["dns_name"] = aliases.get(row["id"])
         for row in rows:
             for field in ("error", "last_error", "transfer_receipt"):
                 if field in row and row[field]:

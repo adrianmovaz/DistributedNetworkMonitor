@@ -29,6 +29,16 @@ Abre el panel en **<http://127.0.0.1:8080>**. Registra un dispositivo con nombre
 `router.monitor.test` y puerto SNMP **1161**; solicita su monitoreo desde el panel.
 El puerto predeterminado de registro es 161, por lo que debes indicar el del laboratorio.
 
+Los dispositivos registrados con una IP reciben automáticamente un nombre DNS en
+`monitor.test`: por ejemplo, `laptop-cris` con IP `IP_DEL_NODO` se resuelve como
+`laptop-cris.monitor.test` (A para IPv4, AAAA para IPv6). El nombre aparece bajo el
+dispositivo en el panel. En Consultas DNS puedes escribir `laptop-cris` y seleccionar A;
+el panel completa el dominio. Los nombres se normalizan, y los duplicados o nombres
+reservados reciben un sufijo. Los dispositivos registrados por dominio conservan su
+resolución externa; no se les inventa una IP. Esta publicación pertenece al DNS local
+del laboratorio: no modifica el DNS de tu router ni otros servidores usados con `--no-lab`.
+El DNS lee el registro persistente en cada consulta, sin reiniciar al agregar dispositivos.
+
 `setup.sh` conserva cualquier `.env` existente. `start` valida la configuración,
 inicia el laboratorio y espera a que DNS/SNMP/FTP/SMTP respondan antes de iniciar HTTP.
 Para utilizar servicios ya iniciados:
@@ -140,17 +150,13 @@ del laboratorio, detenla y vuelve a iniciarla.
 
 | Guía | Contenido |
 | --- | --- |
-| [Resumen rápido](docs/resumen-ejecutivo.md) | Capacidades, validación y estado de los 14 objetivos |
-| [Guía de exposición](docs/expo.md) | Protocolos, código, sincronización y mapas de documentos, archivos y directorios |
-| [Explicación del código y validación](docs/explicacion-codigo-y-validacion.md) | Integración de modelos, métodos principales, concurrencia, alta de dispositivos, reportes, pruebas y preguntas de exposición |
 | [Paso a paso en el laboratorio](docs/flujo-exposicion-laboratorio.md) | Preparar USB, conectar PCs, arrancar nodos, presentar escenarios y cerrar |
-| [Escenarios de exposición](docs/escenarios-exposicion.md) | Scripts numerados, orden de ejecución, resultados esperados y evidencia para mostrar |
+| [Escenarios de exposición](docs/escenarios-exposicion.md) | Pruebas por escenario, resultados esperados y generación de evidencia |
 | [Instalación y uso](docs/installation-and-usage.md) | Preparación, configuración, operación y diagnóstico |
-| [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |
+| [Nodos y USB](docs/nodos.md) | Agentes SNMP en otras computadoras y dependencias portátiles |
+| [Referencia de scripts](docs/scripts.md) | Comandos, opciones, efectos y códigos de salida |
 | [API HTTP](docs/api.md) | Recursos, tareas asíncronas, filtros y respuestas |
 | [Arquitectura](docs/architecture.md) | Diagramas, sincronización, persistencia y cierre |
-| [Migración a laboratorio Python](docs/python-lab-migration.md) | Diseño, fases de migración y validaciones de entrega |
-| [Validación desde clon limpio](docs/phase5-validation.json) | Instalación aislada, arranque nativo, demo, reinicio y 384 pruebas |
 | [Guía de implementación](docs/implementation-guide.md) | Módulos, estados, reintentos y pruebas |
 | [Protocolos](docs/protocols.md) | Mensajes HTTP/FTP/SNMP/SMTP/DNS, OID y errores |
 | [Requisitos y evidencias](docs/requirements.md) | Correspondencia con el PDF y comparación de modalidades |
@@ -159,6 +165,8 @@ del laboratorio, detenla y vuelve a iniciarla.
 src/network_monitor/
   __main__.py              CLI y señales
   config.py                Configuración validada
+  agent.py                 Agente SNMP y registro automático de nodos
+  device_dns.py            Alias DNS del inventario
   runtime.py, lifecycle.py Composición y liberación de recursos
   *_command.py             Operaciones de consola y demo
   web/                     Servidor HTTP, API, consultas DNS y panel
@@ -177,22 +185,3 @@ docs/                     Guías en español
 Es un sistema para laboratorio local: no incluye autenticación HTTP, HTTPS, sondeo periódico
 ni retención automática del historial. Los contadores SNMP son acumulados, no tasas.
 Las dependencias están declaradas por rangos en `pyproject.toml`; no hay archivo de bloqueo.
-
-## Archivos y directorios relacionados
-
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](docs/expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
-| --- | --- |
-| [pyproject.toml](pyproject.toml) | Define la instalación, dependencias y comando dnm que se usan en el inicio rápido. |
-| [src/network_monitor/__main__.py](src/network_monitor/__main__.py) | Recibe los comandos documentados y selecciona la operación Python. |
-| [src/network_monitor/runtime.py](src/network_monitor/runtime.py) | Compone el servidor, almacenamiento y trabajadores del flujo integrado. |
-| [scripts](scripts) | Ofrece accesos operativos; los envoltorios delegan a la CLI Python. |
-| [docs](docs) | Desarrolla cada tema enlazado por el índice del README. |
-| [tests/acceptance](tests/acceptance) | Verifica los escenarios integrados descritos en demostración y pruebas. |
-| [evidence/python-lab-phase4](evidence/python-lab-phase4) | Conserva la evidencia de aceptación citada en el documento. |
-
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

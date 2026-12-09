@@ -36,12 +36,13 @@ aparecen en informes HTML y no en la lista de dispositivos de tu panel habitual.
 
    ```bash
    python -m pip install -e ".[dev,lab]"
-   python scripts/presentation.py preparar
-   python scripts/presentation.py todos
+   python -m pip check
+   python -m pytest -q tests/acceptance --evidence-dir data/evidence/ensayo
    ```
 
-5. Confirma que el recorrido termina con `Resultado: passed`. Abre el `index.html`
-   cuya ruta imprime el comando. Conserva esta evidencia como respaldo del ensayo.
+5. Confirma que las pruebas pasan y que `data/evidence/ensayo/evidence.json`
+   contiene `status: passed`. Abre su `index.html` y conserva la carpeta como respaldo.
+   Usa un directorio nuevo para cada ensayo.
 
 **Antes de continuar:** el servidor debe poder arrancar y ejecutar escenarios sin
 volver a descargar paquetes. El paquete de wheels del nodo no incluye todas las
@@ -71,7 +72,9 @@ Si eso no es posible, usa tu equipo ya preparado y conéctalo por cable al saló
 
 3. Copia a la USB una carpeta `DistributedNetworkMonitor` que incluya `src/`,
    `scripts/` y `wheels/`. Para el servidor y la documentación lleva también
-   `docs/`, `tests/`, `.env.example`, `pyproject.toml` y `README.md`.
+   `docs/`, `tests/`, `.env.example`, `pyproject.toml`, `README.md`, `LICENSE` y
+   `PROYECTO FINAL.pdf`. El generador de informes lee el PDF para guardar su SHA-256;
+   sin ese archivo no puede terminar el informe, aunque las pruebas hayan pasado.
 4. Comprueba que `wheels/` contiene pysnmp, psutil, pyasn1 y python-dotenv para las
    plataformas preparadas. Git ignora esta carpeta: debes copiarla expresamente.
 5. No repartas tu `.env` con credenciales de Gmail a los nodos. Tampoco necesitan
@@ -150,6 +153,10 @@ donde se encuentran `src/` y `scripts/`. No arranques todavía los nodos.
    servidor, las consultas y el historial apuntan a la misma base. Estas rutas separan
    los datos de exposición del `data/monitor.db` habitual, pero no borran un ensayo
    anterior que ya haya usado `data/exposicion/`.
+5. Comprueba que la terminal no tenga variables `DNM_*`, `DNS_*`, `SNMP_*`, `SMTP_*`
+   o `FTP_*` exportadas con valores de otro ensayo. Tienen prioridad sobre el archivo:
+   podrían cambiar la base, los puertos o el destino de los correos. Para este recorrido
+   deben coincidir con la configuración local que acabas de preparar.
 
 ### Abrir las terminales del servidor
 
@@ -319,122 +326,36 @@ recorrido completo sobre las computadoras del salón.
 2. Espera `Registrado ... (actualizado)`. No crees otro dispositivo manualmente.
 3. Vuelve a ejecutar `monitor --all` con `.env.exposicion` o pulsa **Monitorear** en
    la fila de `pc01`.
-4. Muestra que vuelve a responder y que el historial incluye `recovered`.
-5. Comprueba su notificación y reporte. El ID del dispositivo se conserva.
+4. Muestra que vuelve a responder. Si el resultado es `up`, el historial incluye
+   `recovered`. Si responde con una interfaz habilitada caída, el resultado y el nuevo
+   incidente son `abnormal`: recuperó la respuesta SNMP, pero aún presenta una anomalía.
+5. Comprueba la notificación y el reporte del incidente correspondiente. El ID del
+   dispositivo se conserva mientras uses el mismo nombre y la misma base.
 
 **Qué explicar:** “Registrar actualiza cómo localizar al equipo; monitorear consulta
 su disponibilidad. Detener el agente provoca falta de respuesta SNMP. Al restaurarlo,
-el siguiente sondeo detecta la recuperación y conserva el historial anterior”.
+el siguiente sondeo registra su estado y conserva el historial anterior”.
 
-## 6. Presentar cada escenario exigido por el proyecto
+## 6. Comprobar los escenarios del proyecto
 
-Ejecuta los comandos siguientes **en el servidor, terminal B, con el entorno activado**.
-Puedes dejar el panel y los nodos físicos funcionando. Los comandos Python también
-sirven en Windows; con Bash, `scripts/expo/01_http.sh`, etc., ofrecen el mismo recorrido.
+En el servidor, con el entorno activado, usa las pruebas de aceptación directamente.
+La [guía de escenarios](escenarios-exposicion.md) relaciona cada requisito con su
+prueba y muestra cómo seleccionar DNS, SMTP, FTP, concurrencia o reinicio.
 
-Antes del primer escenario:
+Para ejecutar todos y conservar un informe:
 
 ```bash
-python scripts/presentation.py preparar
+python -m pytest -q tests/acceptance --evidence-dir data/evidence/exposicion
 ```
 
-Cada escenario configura sus propios servicios y bases, ejecuta las comprobaciones
-y muestra una carpeta de resultados. Abre el `index.html` de **esa ejecución** desde
-el explorador de archivos. Espera `Resultado: passed` antes de presentarlo como correcto.
-Los scripts ya arrancan y cierran sus recursos: no necesitas preparar a mano otros
-agentes ni cambiar los puertos del panel. No les pases `.env.exposicion`; los pasos
-01–11 no admiten `--env-file` y no operan sobre las PCs físicas registradas.
+El directorio debe ser nuevo. Abre su `index.html` y comprueba `status: passed` en
+`evidence.json`. Son 40 casos de escenarios y cuatro comprobaciones operativas;
+pytest también recoge las pruebas internas del generador de informes.
 
-### Paso 01 para los escenarios 1 y 2 del proyecto
-
-1. Ejecuta `python scripts/presentation.py 01`.
-2. Enseña las diez conexiones concurrentes y las diez respuestas correctas.
-3. Enseña las veinte solicitudes sobre una conexión y `same_socket=true`.
-4. Explica que diez navegadores abiertos por sí solos no prueban concurrencia ni
-   que veinte solicitudes hayan reutilizado un socket. El informe sí comprueba ambas cosas.
-
-### Paso 02 para el escenario 7 de DNS
-
-1. Ejecuta `python scripts/presentation.py 02 --backend both`.
-2. Muestra las respuestas A, AAAA y MX y los errores esperados.
-3. Señala NXDOMAIN para un nombre inexistente, ausencia de registros y las pruebas
-   controladas de fallo del servidor, timeout y recuperación mediante TCP.
-4. Relaciónalo con la consulta del nombre de `pc01` que mostraste en el panel.
-   Los datos y fallos del informe corresponden a los servicios propios de esta prueba.
-
-### Paso 03 para el escenario 3 de monitoreo simultáneo
-
-1. Ejecuta `python scripts/presentation.py 03`.
-2. Muestra los cuatro resultados y `monitoring_activity.peak_active >= 2`.
-3. Explica que el coordinador solapó consultas; no basta con enseñar cuatro filas.
-4. Aclara que aquí son cuatro dispositivos lógicos del entorno de prueba. Las PCs
-   físicas ya se mostraron con `monitor --all` en el bloque anterior.
-
-### Paso 04 para el escenario 4 de incidentes concurrentes
-
-1. Ejecuta `python scripts/presentation.py 04`.
-2. El script prepara el descarte de paquetes SNMP y provoca cuatro timeouts.
-3. Enseña cuatro incidentes `down` con IDs distintos, uno por dispositivo.
-4. Explica que una tarea `completed` puede contener un resultado `down`: se completó
-   correctamente el registro de una observación de falta de respuesta.
-
-Si quieres acompañarlo con equipos físicos, detén cuatro nodos que antes respondían,
-ejecuta `monitor --all`, muestra sus incidentes y relánzalos con los mismos nombres.
-La prueba automática aporta la comprobación del solapamiento y del número de eventos.
-
-### Paso 05 para el escenario 5 de notificaciones SMTP
-
-1. Ejecuta `python scripts/presentation.py 05`.
-2. Abre el informe y los EML enlazados.
-3. Enseña cuatro mensajes: caída, recuperación y dos reportes generados.
-4. Muestra destinatario, asunto y cuerpo; el orden de llegada puede variar.
-5. Estos correos están en la carpeta del escenario, no en el buzón de
-   `.env.exposicion`. Para los correos de las PCs reales, usa `lab mail list` como antes.
-
-### Paso 06 para el escenario 6 de integridad FTP
-
-1. Ejecuta `python scripts/presentation.py 06`.
-2. Enseña el reporte local, la copia obtenida de FTP y la descarga HTTP del informe.
-3. Muestra la igualdad de contenido, tamaño y SHA-256, con `verified=true`.
-4. Explica el canal de control y el canal pasivo de datos. La huella verifica
-   integridad del contenido; no cifra la transferencia.
-
-### Paso 07 para el escenario 8 de desconexión del cliente
-
-1. Ejecuta `python scripts/presentation.py 07`.
-2. El escenario acepta una tarea y desconecta al cliente mientras SNMP sigue pendiente.
-3. Enseña `health_after_disconnect=200`, la tarea terminada y el incidente persistido.
-4. Explica que cerrar un navegador no equivale a detener el nodo ni a cancelar
-   automáticamente el trabajo aceptado. Este paso comprueba esa desconexión con precisión.
-
-### Paso 08 para el escenario 9 de consistencia compartida
-
-1. Ejecuta `python scripts/presentation.py 08`.
-2. Muestra diez recibos: uno nuevo y nueve con `duplicate=true`.
-3. Enseña que hay un resultado y un incidente para esa misma observación.
-4. Explica el Lock, la transacción y las restricciones de SQLite. Se repite el mismo
-   ID de observación para probar idempotencia; diez sondeos independientes sí pueden
-   generar diez resultados y no serían esta misma prueba.
-
-### Paso 09 para el escenario 10 de comparación de modalidades
-
-1. Ejecuta `python scripts/presentation.py 09`.
-2. Conserva ambos modos; este escenario requiere `both`, que ya es el predeterminado.
-3. Abre la tabla de mediciones con uno y diez clientes y veinte solicitudes por conexión.
-4. Compara medianas de tiempo real y CPU y máximo de hilos, dentro del mismo entorno.
-5. Explica hilos por conexión en `threaded` y multiplexación de sockets en `select`.
-   Los números describen esta ejecución; no establecen un ganador para cualquier carga.
-
-### Pasos adicionales de reinicio y límites
-
-1. Ejecuta `python scripts/presentation.py 10` y muestra la igualdad de datos y hashes
-   antes y después del reinicio, la liberación de puertos y el monitoreo recuperado.
-2. Ejecuta `python scripts/presentation.py 11` y muestra los rechazos de tamaño/conexiones,
-   la conservación del archivo original y la liberación del puerto pasivo FTP.
-3. Señala que ambos actúan sobre instancias temporales; no reinician tu panel habitual.
-
-Si necesitas repetir un paso, vuelve a ejecutar su comando. Se genera otra carpeta.
-Si indicas `--output`, el directorio debe ser nuevo para no sobrescribir evidencia.
+Los casos crean servicios en loopback, puertos libres y bases temporales. No consultan
+las PCs registradas en el panel ni envían a Gmail. Se ejecutan secuencialmente y provocan
+la concurrencia dentro de cada caso. Los archivos copiados a la evidencia se conservan;
+las bases y servicios temporales no quedan disponibles como un segundo panel.
 
 ## 7. Cambiar también el panel real a select
 
@@ -459,31 +380,19 @@ PCs del salón pueden trabajar con ambas modalidades conservando sus dispositivo
 Si quieres demostrar persistencia manualmente, muestra el historial antes de detener
 el servidor y el mismo historial después de relanzarlo. No cambies la ruta de la base.
 
-## 8. Gmail y evidencia completa
+## 8. Correo externo opcional
 
-Para la exposición sin Internet, conserva el SMTP local de `.env.exposicion`.
-Si preparaste Gmail previamente y tienes conectividad, sigue el
-[paso opcional de Gmail](escenarios-exposicion.md#15-paso-opcional-12-recepción-en-gmail).
-Usa un archivo separado con esa configuración; el paso `gmail` sí admite `--env-file`
-y envía correos reales. No configures la cuenta durante la presentación.
-
-Para generar un paquete con todos los escenarios y ambos entornos, ejecuta en el
-servidor, cuando dispongas del tiempo necesario:
-
-```bash
-python scripts/presentation.py completa
-```
-
-Son 44 casos de aceptación: 40 de los diez escenarios y cuatro adicionales de
-reinicio/límites. `todos` ejecuta los 24 casos del recorrido operativo; son alcances
-diferentes. Conserva la carpeta nueva que imprime el comando y su `index.html`.
+Para una exposición sin Internet, conserva el SMTP local de `.env.exposicion`.
+Si necesitas correo externo, configura y prueba la cuenta previamente siguiendo
+[instalación y uso](installation-and-usage.md#enviar-alertas-a-gmail).
+La demo descrita allí envía correos y publica archivos en los destinos configurados.
 
 ## 9. Si algo falla durante la preparación
 
 | Problema | Qué hacer antes de continuar |
 | --- | --- |
 | Otra PC no abre `/health` | Confirma IP, `DNM_HOST`, puerto y red cableada; revisa permiso TCP en el servidor. Prueba otra PC para separar un problema de equipo de uno de red. |
-| `Destination Host Unreachable` desde la propia IP | Indica ARP sin respuesta: confirma equipo encendido, IP actual y aislamiento de clientes. No es un firewall; revisa la conectividad de capa de enlace. |
+| `Destination Host Unreachable` | Revisa qué equipo emite el mensaje, la IP, máscara y ruta. En una red local puede deberse a ARP sin respuesta o aislamiento de clientes; el mensaje por sí solo no permite descartar un firewall ni fijar una causa. |
 | El panel abre, pero un nodo queda `down` | Comprueba su terminal, IP/puerto registrados y comunidad; revisa permiso UDP en el nodo. Prueba una consulta SNMP directa. |
 | El nodo anuncia reintentos | Confirma la IP/puerto del servidor y que HTTP esté activo. Mantén la terminal abierta; reintentará solo. |
 | No hay Python o faltan wheels compatibles | Usa una PC compatible preparada o los wheels correctos. No dediques la exposición a descargar dependencias. |
@@ -491,7 +400,7 @@ diferentes. Conserva la carpeta nueva que imprime el comando y su `index.html`.
 | Un equipo reemplaza a otro | Están usando el mismo `--name`. Relanza cada uno con su nombre asignado. |
 | Aparecen filas de ensayos anteriores | Comprueba que usas la base de exposición. `--all` incluye esas filas; para una muestra concreta usa `monitor --device ID` con los IDs actuales. |
 | No se ve una caída al detener un nodo | Solicita un nuevo monitoreo y espera el timeout; detenerlo no cambia el estado guardado instantáneamente. |
-| No se ve recuperación al relanzarlo | Espera el registro y vuelve a monitorear. Comprueba el incidente `recovered`, no solo el mensaje de registro. |
+| No se ve recuperación al relanzarlo | Espera el registro y vuelve a monitorear. Comprueba el resultado: `up` genera `recovered` después de `down`; `abnormal` indica respuesta SNMP con una anomalía. El registro por sí solo no cambia la disponibilidad. |
 | Un escenario automático falla | Lee el error y su informe; conserva la evidencia parcial y repite tras corregirlo. No lo presentes como aprobado. |
 | La red escolar aísla equipos | Usa un switch con una red que les asigne direcciones. Un switch sin DHCP no asigna IP por sí solo; prepara router/DHCP si hace falta. |
 
@@ -515,7 +424,7 @@ conserva las pruebas automáticas para demostrar concurrencia y consistencia.
    ```
 
 5. Con el servidor detenido, copia `data/exposicion/` y las carpetas pertinentes de
-   `data/expo/` a tu medio de respaldo. Así conservas base, reportes, EML e informes.
+   `data/evidence/` a tu medio de respaldo. Así conservas base, reportes, EML e informes.
 6. Cierra las terminales y recoge USB, cables y adaptadores. Si la escuela pide
    retirar las copias locales, hazlo después de comprobar tu respaldo.
 
@@ -529,5 +438,5 @@ conserva las pruebas automáticas para demostrar concurrencia y consistencia.
 - [ ] IP actual anotada; `/health` y panel accesibles desde otra PC.
 - [ ] Nodos registrados con nombres distintos y primer monitoreo correcto.
 - [ ] Caída y recuperación de `pc01`, incidente, correo y reporte mostrados.
-- [ ] Escenarios 01–09 ejecutados y sus informes abiertos; adicionales si corresponde.
+- [ ] Pruebas de aceptación ejecutadas y su informe abierto.
 - [ ] Evidencia respaldada y procesos cerrados antes de salir.

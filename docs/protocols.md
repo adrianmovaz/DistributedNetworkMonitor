@@ -239,27 +239,3 @@ cada respuesta ni una captura de red completa. Para la presentación, inicia el 
 con `lab start`, ejecuta `demo` y consulta el correo mediante `lab mail list`/`lab mail show ID`.
 Conserva los archivos de salida. La explicación
 de mensajes, transacciones y sincronización debe acompañar la demostración individual.
-
-## Archivos y directorios relacionados
-
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
-| --- | --- |
-| [src/network_monitor/web/server.py](../src/network_monitor/web/server.py) | Implementa el transporte HTTP con sockets y sus modalidades de concurrencia. |
-| [src/network_monitor/web/http.py](../src/network_monitor/web/http.py) | Interpreta solicitudes y construye mensajes HTTP. |
-| [src/network_monitor/protocols/dns.py](../src/network_monitor/protocols/dns.py) | Consulta A/AAAA/MX y diferencia errores mediante dnspython. |
-| [src/network_monitor/protocols/snmp.py](../src/network_monitor/protocols/snmp.py) | Realiza GET/GETNEXT, interpreta tipos y limita recorridos con PySNMP. |
-| [src/network_monitor/protocols/smtp.py](../src/network_monitor/protocols/smtp.py) | Construye mensajes, negocia STARTTLS, autentica y entrega por smtplib. |
-| [src/network_monitor/protocols/ftp.py](../src/network_monitor/protocols/ftp.py) | Implementa control y datos pasivos mediante sockets y verifica archivos con SHA-256. |
-| [src/network_monitor/monitoring/service.py](../src/network_monitor/monitoring/service.py) | Interpreta la respuesta SNMP y los errores DNS como observaciones de aplicación. |
-| [src/network_monitor/lab](../src/network_monitor/lab) | Proporciona servidores locales para contrastar el comportamiento de los clientes. |
-| [tests/test_dns.py](../tests/test_dns.py) | Comprueba registros, errores y recuperación DNS por TCP. |
-| [tests/test_snmp.py](../tests/test_snmp.py) | Comprueba consultas, valores y errores SNMP. |
-| [tests/test_smtp.py](../tests/test_smtp.py) | Comprueba mensajes, autenticación, TLS y reintentos SMTP. |
-| [tests/test_ftp.py](../tests/test_ftp.py) | Comprueba comandos, respuestas, límites e integridad FTP. |
-
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.

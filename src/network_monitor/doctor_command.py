@@ -1,5 +1,3 @@
-"""Read-only readiness checks for real configured protocol endpoints."""
-
 import http.client
 import json
 import time
@@ -83,7 +81,6 @@ def check_services(
                 "seconds": time.monotonic() - started,
             }
         except Exception as exc:
-            # Do not print arbitrary server responses: they may contain credentials.
             return {
                 "service": name,
                 "status": "unavailable",

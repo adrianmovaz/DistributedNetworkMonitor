@@ -72,7 +72,7 @@ function renderDevices(rows) {
   const active=new Set(state.jobs.filter(job=>["queued","running"].includes(job.status)).map(job=>job.device_id));
   table("devices-table",["Dispositivo","Dirección","Puerto SNMP","Estado","Última consulta","Acciones"],rows.map(item=>{
     const button=action(active.has(item.id)?"En curso…":"Monitorear","monitor",item.id);button.disabled=active.has(item.id);
-    return [nameCell(item.name),node("span",item.host,"mono"),item.snmp_port,badge(item.status),stamp(item.last_observed_at),actions(button,action("Detalle","device",item.id))];
+    return [nameCell(item.name,item.dns_name||""),node("span",item.host,"mono"),item.snmp_port,badge(item.status),stamp(item.last_observed_at),actions(button,action("Detalle","device",item.id))];
   }),"Todavía no hay dispositivos","Registra un dispositivo o cambia los filtros para empezar.");
 }
 function renderJobs() {

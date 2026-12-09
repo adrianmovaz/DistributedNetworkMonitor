@@ -1,5 +1,3 @@
-"""Real DNS queries against an explicitly configured server, without OS fallback."""
-
 import re
 from dataclasses import dataclass
 

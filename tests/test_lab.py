@@ -349,9 +349,12 @@ def test_partial_start_failure_releases_already_started_listeners(tmp_path):
 
 
 def test_dns_udp_bind_failure_closes_tcp_listener(tmp_path):
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as occupied:
-        occupied.bind(("127.0.0.1", 0))
-        port = occupied.getsockname()[1]
+    # Choose a port free for TCP as well as UDP, including after earlier TCP tests.
+    with socket.socket() as candidate, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as occupied:
+        candidate.bind(("127.0.0.1", 0))
+        port = candidate.getsockname()[1]
+        occupied.bind(("127.0.0.1", port))
+        candidate.close()
         service = DNSService(replace(ephemeral_settings(tmp_path), dns_port=port))
         with pytest.raises(OSError):
             service.start()

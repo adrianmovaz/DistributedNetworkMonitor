@@ -1,6 +1,6 @@
 # Requisitos, aceptación y evidencias
 
-[Inicio](../README.md) · [Resumen](resumen-ejecutivo.md) · [Arquitectura](architecture.md)
+[Inicio](../README.md) · [Arquitectura](architecture.md)
 
 Fuente: las siete páginas de [PROYECTO FINAL.pdf](../PROYECTO%20FINAL.pdf), en particular
 módulos (sección 3), integración (4), concurrencia/sincronización (5–6), pruebas (8) y
@@ -20,7 +20,7 @@ de comprobaciones presenciales.
 | Dos modalidades HTTP | `threaded` bloqueante con hilos y `select` no bloqueante con búferes independientes |
 | Sincronización justificada | Lock, BoundedSemaphore, Event, Queue y transacciones SQLite; [secciones críticas](architecture.md) |
 | Errores, desconexiones y reinicio | Fallos HTTP aislados, operaciones limitadas, tareas durables, reservas, reintentos y cierre independiente |
-| Automatización | CLI Python para operación y supervisión; 16 envoltorios Bash opcionales; [referencia actual](python-lab-migration.md) |
+| Automatización | CLI Python para operación y supervisión; 16 envoltorios Bash opcionales; [referencia de comandos](scripts.md) |
 
 El monitoreo es a petición, no periódico. Un timeout no demuestra una caída física.
 Los contadores son acumulados. No se incluyen autenticación HTTP, HTTPS ni despliegue productivo;
@@ -29,17 +29,14 @@ Consulta los límites de cada protocolo antes de interpretar sus resultados.
 
 ## Diez escenarios obligatorios
 
-Para mostrarlos en la exposición consulta los
-[scripts numerados y sus resultados esperados](escenarios-exposicion.md).
-Los informes seleccionados de exposición se identifican como tales; no sustituyen
-la comprobación de cobertura de la aceptación completa.
+Para ejecutar un escenario concreto consulta la [guía de pruebas](escenarios-exposicion.md).
 
 Los implementan [`test_scenarios.py`](../tests/acceptance/test_scenarios.py), con servicios
 controlados, y [`test_python_lab.py`](../tests/acceptance/test_python_lab.py), con el supervisor
 y los servicios reales del paquete. Cada uno se ejecuta con `threaded` y `select`: **40 casos**.
 Se agregan **4 comprobaciones** de persistencia/reinicio y límites/cierre.
-La evidencia actual está en [fase 4](../evidence/python-lab-phase4/index.html).
-La evidencia histórica está en
+La evidencia histórica de integración está en [fase 4](../evidence/python-lab-phase4/index.html).
+La evidencia anterior está en
 [`evidence/objective-12/`](../evidence/objective-12), creada el
 **2026-11-26 a las 00:25:35 UTC** (25 de noviembre en Ciudad de México).
 
@@ -99,31 +96,6 @@ La suite incorpora las pruebas del laboratorio operativo y del generador del inf
 scripts/check.sh --with-lab-config
 ```
 
-## Comparación histórica del objetivo 12
-
-Resultados históricos del escenario 10: cada celda de tiempo es la mediana de tres
-repeticiones, con veinte solicitudes por cliente. Tiempo real y CPU abarcan cliente y
-servidor en el mismo proceso. Hilos indica el máximo observado, incluyendo laboratorio,
-trabajadores y clientes de prueba, no solo hilos HTTP.
-
-La comparación actual está en el [informe de fase 4](../evidence/python-lab-phase4/index.html),
-separada por entorno. Los tiempos CPU y el conteo de hilos corresponden al proceso HTTP
-y sus clientes; en el entorno operativo los servicios del laboratorio están en otro
-proceso. Compara modalidades dentro del mismo entorno, sin extrapolar capacidad productiva.
-
-| Clientes | Modalidad | Solicitudes por repetición | Tiempo real mediano | CPU mediana | Máximo de hilos del proceso |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `threaded` | 20 | 2.261 ms | 1.916 ms | 16 |
-| 1 | `select` | 20 | 2.680 ms | 2.373 ms | 15 |
-| 10 | `threaded` | 200 | 16.542 ms | 25.232 ms | 34 |
-| 10 | `select` | 200 | 15.961 ms | 21.700 ms | 24 |
-
-Ambas modalidades completaron el trabajo y conservaron conexiones. `select` utilizó menos
-hilos, coherente con multiplexar clientes sin un hilo por conexión. Con un cliente, los
-tiempos observados favorecieron a `threaded`; con diez, `select` registró una mediana
-ligeramente menor. La muestra local no permite declarar un ganador general ni predecir
-rendimiento en producción. El equipo, carga, base y volumen de trabajo afectan las cifras.
-
 ## Entregables y comprobaciones de presentación
 
 | Entregable del PDF | Material disponible |
@@ -151,44 +123,6 @@ presentación, sin sustituir las comprobaciones de contenido y mensajes. Cada in
 necesita explicar la arquitectura, un intercambio de protocolo, las secciones críticas
 y el manejo de errores; esa evaluación humana no la certifica pytest.
 
-## Cierre del plan de 14 objetivos
 
-| # | Objetivo | Estado |
-| --- | --- | --- |
-| 1 | Estructura y configuración | Completado |
-| 2 | Automatización Bash inicial | Completado |
-| 3 | DNS | Completado |
-| 4 | SNMP | Completado |
-| 5 | Resultados, disponibilidad e incidentes persistentes | Completado |
-| 6 | Coordinador concurrente acotado | Completado |
-| 7 | SMTP y cola durable | Completado |
-| 8 | FTP pasivo con sockets | Completado |
-| 9 | Reportes e integración | Completado |
-| 10 | API y panel de administración | Completado |
-| 11 | Recuperación y cierre ordenado | Completado |
-| 12 | Escenarios del PDF y evidencia | Completado en laboratorio local controlado |
-| 13 | Operación y demostración automatizadas | Completado; pruebas con servicios controlados |
-| 14 | README, guías y resumen en español | Completado |
-
-## Archivos y directorios relacionados
-
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
-| --- | --- |
-| [PROYECTO FINAL.pdf](../PROYECTO%20FINAL.pdf) | Es el enunciado que la matriz traduce a requisitos y escenarios comprobables. |
-| [tests/acceptance/test_scenarios.py](../tests/acceptance/test_scenarios.py) | Ejecuta escenarios integrados con servicios controlados y ambas modalidades HTTP. |
-| [tests/acceptance/test_python_lab.py](../tests/acceptance/test_python_lab.py) | Repite escenarios con supervisor operativo y comprueba reinicio/límites. |
-| [tests/acceptance/helpers.py](../tests/acceptance/helpers.py) | Comparte clientes y utilidades necesarias para los escenarios. |
-| [tests/acceptance/conftest.py](../tests/acceptance/conftest.py) | Prepara entornos, variantes y ciclo de ejecución de la aceptación. |
-| [tests/acceptance/reporting.py](../tests/acceptance/reporting.py) | Reúne resultados, trazas y artefactos para generar el informe y manifiesto. |
-| [tests/acceptance/test_reporting.py](../tests/acceptance/test_reporting.py) | Verifica que la evidencia incompleta no se publique como aceptación completa. |
-| [evidence/python-lab-phase4](../evidence/python-lab-phase4) | Conserva el informe, hashes, correos y reportes de la aceptación de fase 4. |
-| [evidence/objective-12](../evidence/objective-12) | Mantiene la evidencia anterior para comparación histórica. |
-| [docs/phase5-validation.json](phase5-validation.json) | Documenta una validación desde clon limpio y las versiones usadas entonces. |
-| [src/network_monitor/demo_command.py](../src/network_monitor/demo_command.py) | Permite demostrar el recorrido integrado, sin sustituir la aceptación completa. |
-
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.
+La validación histórica desde clon limpio se conserva en
+[el registro de fase 5](../evidence/python-lab-phase5/validation.json).

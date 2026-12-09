@@ -1,6 +1,6 @@
 # Instalación y uso
 
-[Inicio](../README.md) · [Scripts](scripts.md) · [API](api.md) · [Resumen](resumen-ejecutivo.md)
+[Inicio](../README.md) · [Scripts](scripts.md) · [API](api.md)
 
 ## Preparar el entorno
 
@@ -30,7 +30,7 @@ instalar el paquete base y ejecutar `start --no-lab`.
 Bash es opcional: `scripts/setup.sh [--python EJECUTABLE]` crea/reutiliza `.venv`, instala
 `.[dev,lab]` editable y prepara `.env` sin sobrescribirlo. Sus envoltorios esperan
 `.venv/bin/python`; para Windows usa la CLI Python. La validación de entrega se realizó
-en macOS; la ejecución específica en otros SO/versiones se describe en la guía de migración.
+en macOS; comprueba las dependencias y los sockets locales en el equipo de destino.
 
 Los scripts ejecutan el código de este checkout mediante `PYTHONPATH`, incluso si existe
 una instalación editable antigua. No necesitas activar el entorno en cada terminal.
@@ -337,26 +337,19 @@ borrado automático del historial ni comando de reinicialización destructiva.
 | `demo` rechaza `--serve` | Selecciona `--mode threaded` o `--mode select`; no se combina con `both` |
 | Una tarea tarda en reaparecer tras un fallo abrupto | Su reserva puede seguir vigente; no borres el registro para forzar una segunda ejecución |
 
-## Archivos y directorios relacionados
+## Directorios locales
 
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
+| Ruta | Contenido |
 | --- | --- |
-| [pyproject.toml](../pyproject.toml) | Declara Python mínimo y extras dev/lab que deben instalarse. |
-| [.env.example](../.env.example) | Proporciona la plantilla de configuración de servicios locales. |
-| [src/network_monitor/config.py](../src/network_monitor/config.py) | Carga el archivo seleccionado, aplica prioridades y valida valores. |
-| [src/network_monitor/__main__.py](../src/network_monitor/__main__.py) | Interpreta los comandos y opciones de operación documentados. |
-| [src/network_monitor/start_command.py](../src/network_monitor/start_command.py) | Ejecuta laboratorio y diagnóstico antes de servir HTTP. |
-| [src/network_monitor/lab/config.py](../src/network_monitor/lab/config.py) | Determina listeners del laboratorio y permite SMTP externo con servicios locales. |
-| [src/network_monitor/lab/control.py](../src/network_monitor/lab/control.py) | Inicia, consulta y detiene una instancia del laboratorio. |
-| [scripts/configure_gmail.py](../scripts/configure_gmail.py) | Pide la credencial oculta, prueba el envío Gmail y guarda la configuración local. |
-| [src/network_monitor/doctor_command.py](../src/network_monitor/doctor_command.py) | Comprueba servicios configurados sin crear incidentes ni enviar correos. |
-| [tests/test_config.py](../tests/test_config.py) | Verifica prioridades, rutas y rechazo de configuración inválida. |
-| [tests/test_configure_gmail.py](../tests/test_configure_gmail.py) | Verifica que el configurador guarde datos solo tras la prueba exitosa. |
-| [scripts](../scripts) | Automatiza preparación, arranque y diagnóstico con envoltorios opcionales. |
+| `src/`, `scripts/`, `tests/`, `docs/` | Código, herramientas, pruebas y documentación versionados |
+| `.venv/` | Entorno Python local; se prepara en cada equipo |
+| `.env` y `.env.*` | Configuración privada; `.env.example` es la plantilla versionada |
+| `data/` | SQLite, reportes, buzón, registros, demos e informes nuevos; respáldalo si necesitas conservarlos |
+| `wheels/`, `.nodo/` | Dependencias descargadas y extraídas para los nodos; consulta [Nodos y USB](nodos.md) |
+| `build/`, `*.egg-info/` | Salida regenerable de empaquetado |
+| `.pytest_cache/`, `.ruff_cache/`, `__pycache__/` | Cachés regenerables de pruebas, estilo y Python |
+| `.idea/`, `.codex/`, `.junie/` | Ajustes locales de herramientas; no forman parte del sistema |
+| `evidence/` | Resultados históricos conservados; genera evidencia nueva en otro directorio |
 
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.
+Los datos, entornos y ajustes locales están excluidos de Git. No copies `.env` con
+credenciales ni bases de ejecución al distribuir el proyecto a los nodos.

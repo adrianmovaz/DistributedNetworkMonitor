@@ -29,7 +29,7 @@ while [[ $# -gt 0 ]]; do
 done
 require_python
 cd -- "$DNM_ROOT"
-for script in "$DNM_ROOT"/scripts/*.sh "$DNM_ROOT"/scripts/lib/*.sh "$DNM_ROOT"/scripts/expo/*.sh; do
+for script in "$DNM_ROOT"/scripts/*.sh "$DNM_ROOT"/scripts/lib/*.sh; do
     bash -n "$script"
 done
 "$DNM_PYTHON" -m ruff check .

@@ -10,6 +10,8 @@ Esta guía describe el código implementado. Para instalar y ejecutar usa
 | Ubicación dentro de `src/network_monitor/` | Responsabilidad |
 | --- | --- |
 | `__main__.py` | Argumentos, validación, selección de comando y señales del servidor |
+| `agent.py` | Agente SNMP de nodos, registro y refresco de dirección por HTTP |
+| `device_dns.py` | Alias DNS derivados de los dispositivos registrados con IP |
 | `config.py` | Clases de configuración inmutables, validación y carga literal de `.env` |
 | `runtime.py`, `lifecycle.py` | Composición, adquisición y cierre independiente de recursos |
 | `web/server.py` | Sockets HTTP bloqueantes/con hilos y no bloqueantes/con `select` |
@@ -144,6 +146,7 @@ si una entrega no termina. Las señales cierran servidor y relay, guardando un r
 | `test_dns.py`, `test_snmp.py`, `test_smtp.py`, `test_ftp.py` | Tráfico real, errores, respuestas inválidas, límites y precisión |
 | `test_monitoring_storage.py`, `test_coordinator.py` | Atomicidad, idempotencia, concurrencia, capacidad y recuperación |
 | `test_reports.py`, `test_workflow.py` | Reportes inmutables, recibos e integración de los cinco protocolos |
+| `test_nodes.py`, `test_device_dns.py` | Registro de nodos, arranque portátil y DNS del inventario |
 | `test_lifecycle.py` | Limpieza independiente ante fallos de inicio/cierre |
 | `test_config.py`, `test_scripts.py`, `test_operations.py` | Configuración, rutas, automatización, diagnóstico, demo y señales |
 | `acceptance/test_scenarios.py` | Diez escenarios del PDF en las dos modalidades |
@@ -151,7 +154,7 @@ si una entrega no termina. Las señales cierran servidor y relay, guardando un r
 | `acceptance/test_python_lab.py` | Diez escenarios con el supervisor operativo y cuatro comprobaciones de reinicio/límites |
 | `acceptance/test_reporting.py` | Cobertura y teardown obligatorios para declarar evidencia completa |
 
-La suite completa contiene **384 pruebas**. La aceptación cubre servicios controlados y
+La suite incluye pruebas unitarias e integración. La aceptación cubre servicios controlados y
 el supervisor operativo con tráfico TCP/UDP real. Ejecuta `python -m pytest -q`,
 `python -m ruff check .`, `python -m ruff format --check .` y `python -m pip check`.
 En Bash, `scripts/check.sh --with-lab-config` agrega sintaxis de los envoltorios y validación
@@ -162,26 +165,3 @@ Al extender una operación que accede a red, mantén sus límites de tiempo/tama
 separación de almacenamiento y semántica de errores. Si cambias un estado o recurso,
 actualiza la API, los scripts, el panel y la documentación relacionada. Las futuras
 migraciones deben conservar los datos y rechazar versiones posteriores desconocidas.
-
-## Archivos y directorios relacionados
-
-Este mapa conecta el documento con la implementación. Los directorios de ejecución
-como `data/` se explican en el [mapa de exposición](expo.md#20-mapa-de-directorios-y-archivos-qué-va-en-cada-lugar-y-por-qué).
-
-| Archivo o directorio | Relación y funcionamiento |
-| --- | --- |
-| [src/network_monitor/__main__.py](../src/network_monitor/__main__.py) | Une la interfaz de consola con los adaptadores de comandos. |
-| [src/network_monitor/runtime.py](../src/network_monitor/runtime.py) | Construye las dependencias cuyos métodos se recorren en la guía. |
-| [src/network_monitor/monitoring/service.py](../src/network_monitor/monitoring/service.py) | Genera observaciones sin persistirlas ni gestionar sockets HTTP. |
-| [src/network_monitor/monitoring/coordinator.py](../src/network_monitor/monitoring/coordinator.py) | Ejecuta y recupera tareas, aplicando los límites de concurrencia. |
-| [src/network_monitor/storage](../src/network_monitor/storage) | Implementa esquema, repositorios, idempotencia y reservas durables. |
-| [src/network_monitor/notifications/delivery.py](../src/network_monitor/notifications/delivery.py) | Adapta un trabajo de correo persistido a una entrega SMTP. |
-| [src/network_monitor/reports/service.py](../src/network_monitor/reports/service.py) | Implementa el documento inmutable y su publicación verificada. |
-| [src/network_monitor/web](../src/network_monitor/web) | Expone las capacidades mediante API y panel. |
-| [src/network_monitor/lab](../src/network_monitor/lab) | Implementa los servicios y su administración separados del monitor. |
-| [tests/test_workflow.py](../tests/test_workflow.py) | Verifica cómo colaboran los módulos en el flujo completo. |
-| [tests/test_monitoring_storage.py](../tests/test_monitoring_storage.py) | Comprueba invariantes del almacenamiento descritas en la guía. |
-
-**Cómo explicarlo:** sigue el recorrido desde la entrada hasta el resultado: identifica
-qué archivo recibe la petición, cuál ejecuta la operación, dónde se persiste y qué
-prueba comprueba su comportamiento. La documentación no se ejecuta: describe esos componentes.
