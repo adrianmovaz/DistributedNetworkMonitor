@@ -24,7 +24,7 @@ de los archivos cercanos; el código Python utiliza identificadores en inglés.
 - `scripts/`: herramientas operativas y envoltorios de la CLI.
 - `tests/`: pruebas unitarias e integración; `tests/acceptance/`: escenarios completos.
 - `docs/`: arquitectura, API, protocolos, instalación y guías de exposición.
-- `evidence/`: evidencia conservada de ejecuciones anteriores.
+- `data/`: datos operativos y resultados locales; los informes nuevos van en `data/evidence/`.
 
 ## Preparación y ejecución
 

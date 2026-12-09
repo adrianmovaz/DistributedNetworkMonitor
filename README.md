@@ -112,10 +112,8 @@ controlados y supervisor Python operativo (**40 casos**). Se agregan **4 comprob
 de persistencia/reinicio y límites/cierre. Todas usan tráfico TCP/UDP real.
 `--with-lab-config` valida la configuración del laboratorio Python sin abrir sus sockets.
 
-La [evidencia de fase 4](evidence/python-lab-phase4/index.html) incluye EML, sobres SMTP,
-reportes local/FTP/HTTP, registros, hashes y comparación de modalidades por entorno.
-La [evidencia anterior del objetivo 12](evidence/objective-12/index.html) se conserva como
-ejecución histórica. Para generar evidencia nueva sin Bash:
+Los resultados de las pruebas se generan localmente y no se incluyen en el repositorio.
+Para crear un informe con EML, reportes, registros, hashes y comparación de modalidades:
 
 ```bash
 python -m pytest -q tests/acceptance --evidence-dir data/evidence/entrega-nueva
@@ -177,8 +175,6 @@ src/network_monitor/
   notifications/, reports/ Trabajadores de entrega y generación de reportes
 scripts/                   Automatización Bash; utilidades en lib/common.sh
 tests/                    Pruebas; acceptance/ contiene los diez escenarios
-evidence/objective-12/     Evidencia histórica verificable
-evidence/python-lab-phase4/ Aceptación con servicios controlados y operativos
 docs/                     Guías en español
 ```
 

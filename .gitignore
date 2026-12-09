@@ -20,8 +20,9 @@ ENV/
 wheels/
 .nodo/
 
-# Datos de ejecución y registros; las excepciones de evidence/ se mantienen allí
+# Datos de ejecución, informes y registros
 data/
+/evidence/
 *.log
 *.db
 *.db-*

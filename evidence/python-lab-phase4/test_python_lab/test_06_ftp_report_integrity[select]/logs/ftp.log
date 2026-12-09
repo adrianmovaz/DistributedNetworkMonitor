@@ -1,6 +1,0 @@
-2026-12-07 19:38:50,170 INFO Servicio disponible en 127.0.0.1:52035
-2026-12-07 19:38:50,179 INFO Transferencia LIST completada (0 bytes).
-2026-12-07 19:38:51,291 INFO Transferencia STOR completada (1198 bytes).
-2026-12-07 19:38:51,295 INFO Transferencia RETR completada (1198 bytes).
-2026-12-07 19:38:51,303 INFO Transferencia RETR completada (1198 bytes).
-2026-12-07 19:38:51,608 INFO Servicio detenido.

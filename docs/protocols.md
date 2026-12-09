@@ -4,9 +4,8 @@
 
 La aplicación integra HTTP, FTP, SNMP, SMTP y DNS. Los intercambios siguientes explican
 el formato y la secuencia implementados. Los ejemplos con respuestas son representativos
-del laboratorio, no una captura PCAP. Los comandos y resultados efectivamente guardados
-están en [evidence.json](../evidence/objective-12/evidence.json), con correos EML y reportes
-vinculados desde cada caso.
+del laboratorio, no una captura PCAP. Para conservar comandos, resultados, correos EML
+y reportes de una ejecución, genera un informe siguiendo la [guía de pruebas](escenarios-exposicion.md).
 
 ## HTTP: administración sobre TCP
 
@@ -88,9 +87,8 @@ El proceso de descarga local publica el destino solo después de completar la tr
 una carga remota fallida puede dejar contenido parcial y se informa como tal.
 
 **Evidencia:** escenario 6 guarda los comandos USER/PASS censurado/TYPE/PASV/STOR/SIZE/RETR/QUIT,
-reporte local/recibido y recibo `verified=true`. En `threaded`, el reporte guardado tiene
-SHA-256 `70cf39c9b02e676237bae99cd183d4d6e64961414ffebbe47084cc1e6950cf6c`;
-los bytes de ambos archivos están en el paquete histórico. `test_ftp.py` amplía a LIST,
+reporte local/recibido y recibo `verified=true`. Comprueba el SHA-256 de ambas copias
+en el informe generado por esa ejecución. `test_ftp.py` amplía a LIST,
 archivos binarios/vacíos, respuestas inválidas y transferencias interrumpidas.
 
 ## SNMPv2c: consulta de OID sobre UDP

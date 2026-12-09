@@ -1,9 +1,0 @@
-2026-12-07 19:39:12,942 INFO Servicio disponible en 127.0.0.1:52830
-2026-12-07 19:39:12,953 INFO Transferencia LIST completada (0 bytes).
-2026-12-07 19:39:13,662 INFO Servicio detenido.
-2026-12-07 19:39:13,949 INFO Servicio disponible en 127.0.0.1:52840
-2026-12-07 19:39:13,959 INFO Transferencia LIST completada (0 bytes).
-2026-12-07 19:39:14,614 INFO Transferencia STOR completada (8 bytes).
-2026-12-07 19:39:14,615 INFO Transferencia RETR completada (8 bytes).
-2026-12-07 19:39:14,616 INFO Transferencia RETR completada (8 bytes).
-2026-12-07 19:39:14,673 INFO Servicio detenido.

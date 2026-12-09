@@ -35,10 +35,8 @@ Los implementan [`test_scenarios.py`](../tests/acceptance/test_scenarios.py), co
 controlados, y [`test_python_lab.py`](../tests/acceptance/test_python_lab.py), con el supervisor
 y los servicios reales del paquete. Cada uno se ejecuta con `threaded` y `select`: **40 casos**.
 Se agregan **4 comprobaciones** de persistencia/reinicio y límites/cierre.
-La evidencia histórica de integración está en [fase 4](../evidence/python-lab-phase4/index.html).
-La evidencia anterior está en
-[`evidence/objective-12/`](../evidence/objective-12), creada el
-**2026-11-26 a las 00:25:35 UTC** (25 de noviembre en Ciudad de México).
+Los resultados se generan en cada ejecución; el repositorio conserva las pruebas
+y el generador de informes, sin paquetes de resultados históricos.
 
 | # | Escenario del PDF | Comprobación y observaciones guardadas |
 | --- | --- | --- |
@@ -63,16 +61,15 @@ implica que todas las interfaces estén operativas.
 
 ## Consultar y reproducir evidencia
 
-Abre el [informe HTML de fase 4](../evidence/python-lab-phase4/index.html) o consulta
-su [`evidence.json`](../evidence/python-lab-phase4/evidence.json). El JSON incluye resultados por
+Abre el `index.html` de la carpeta generada o consulta su `evidence.json`.
+El JSON incluye resultados por
 fase, observaciones, hashes de archivos fuente, hash del PDF y plataforma de ejecución.
 `manifest.json` permite comprobar los archivos del paquete. Los EML y reportes están en
 subdirectorios del caso correspondiente. El informe enlaza los datos detallados.
 
 Los hashes identifican el código existente al generar cada paquete. El JSON registra el
 commit de base y si había cambios sin commit; las huellas de los archivos identifican
-el código exacto probado. El paquete del objetivo 12 permanece intacto. Genera otro para
-el checkout que vayas a entregar:
+el código exacto probado. Genera un informe nuevo para el checkout que vayas a entregar:
 
 ```bash
 scripts/scenarios.sh
@@ -105,11 +102,11 @@ scripts/check.sh --with-lab-config
 | Diagrama de arquitectura | [Arquitectura](architecture.md), flujo HTTP y sincronización |
 | Documento técnico de protocolos | [Protocolos](protocols.md), formatos, secuencias, OID, registros y errores |
 | Concurrencia y sincronización | Secciones críticas, primitivas y consecuencias de eliminarlas en arquitectura |
-| Evidencia de diez escenarios | Fase 4: cuarenta casos, cuatro comprobaciones adicionales y generador reproducible; paquete histórico conservado |
+| Evidencia de diez escenarios | Cuarenta casos, cuatro comprobaciones adicionales y generador reproducible |
 | Demostración funcional | `demo.sh`, datos aislados, reportes verificados y opción de interfaz abierta |
 
-La evidencia de fase 4 comprueba los servicios controlados y el laboratorio Python
-supervisado. Para una presentación con el laboratorio operativo:
+La aceptación comprueba los servicios controlados y el laboratorio Python supervisado.
+Para una presentación con el laboratorio operativo:
 
 ```bash
 python -m network_monitor --env-file .env lab start
@@ -122,7 +119,3 @@ incluido PCAP en los paquetes guardados; una captura de tráfico puede complemen
 presentación, sin sustituir las comprobaciones de contenido y mensajes. Cada integrante
 necesita explicar la arquitectura, un intercambio de protocolo, las secciones críticas
 y el manejo de errores; esa evaluación humana no la certifica pytest.
-
-
-La validación histórica desde clon limpio se conserva en
-[el registro de fase 5](../evidence/python-lab-phase5/validation.json).

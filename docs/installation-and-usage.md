@@ -349,7 +349,7 @@ borrado automático del historial ni comando de reinicialización destructiva.
 | `build/`, `*.egg-info/` | Salida regenerable de empaquetado |
 | `.pytest_cache/`, `.ruff_cache/`, `__pycache__/` | Cachés regenerables de pruebas, estilo y Python |
 | `.idea/`, `.codex/`, `.junie/` | Ajustes locales de herramientas; no forman parte del sistema |
-| `evidence/` | Resultados históricos conservados; genera evidencia nueva en otro directorio |
+| `data/evidence/` | Informes de aceptación generados localmente; se pueden borrar cuando ya no se necesiten |
 
 Los datos, entornos y ajustes locales están excluidos de Git. No copies `.env` con
 credenciales ni bases de ejecución al distribuir el proyecto a los nodos.
