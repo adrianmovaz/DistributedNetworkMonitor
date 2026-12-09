@@ -74,6 +74,7 @@ en su directorio actual si omites `--env-file`.
 | `SMTP_TIMEOUT`, `SMTP_MAX_ATTEMPTS`, `SMTP_RETRY_DELAY` | `10` segundos, `3`, `5` segundos; espera por socket, intentos y espera inicial. La conversación SMTP tiene un plazo total de `SMTP_TIMEOUT × 10` |
 | `DNS_HOST`, `DNS_PORT`, `DNS_TIMEOUT` | `127.0.0.1`, `1053`, `3` segundos; servidor explícito y plazo de resolución |
 | `DNM_LAB_DIRECTORY` | `data/lab`; correo, FTP, registros y estado del supervisor |
+| `DNM_LAB_DNS_HOSTS_FILE` | Vacío; lista opcional de equipos de la zona DNS, relativa al `.env` |
 | `DNM_LAB_FTP_PASSIVE_START`, `DNM_LAB_FTP_PASSIVE_END` | `30000`, `30009`; rango de datos FTP pasivos |
 
 `DNS_HOST` debe ser una IP. Los nombres de dispositivos SNMP y del servidor FTP usan este
@@ -178,6 +179,76 @@ en primer plano. Repetir `lab start` con la misma configuración reutiliza la in
 El DNS devuelve `router.monitor.test` A=`127.0.0.1`, AAAA=`::1` y `monitor.test`
 MX=`10 mail.monitor.test`. El agente del laboratorio escucha en IPv4. La zona no modifica
 el resolvedor del equipo ni proporciona resolución general de Internet.
+
+### Publicar equipos reales en el DNS del laboratorio
+
+Para identificar las PCs del aula por dominio, crea un archivo UTF-8, por ejemplo
+`data/equipos.txt`, y configura en el `.env` existente:
+
+```dotenv
+DNM_LAB_DNS_HOSTS_FILE=data/equipos.txt
+```
+
+La ruta se interpreta desde el directorio del `.env`, incluso al ejecutar desde otro
+directorio. Las variables del proceso tienen prioridad. El archivo contiene dos campos
+por línea, separados por espacios o tabuladores; admite líneas vacías y comentarios con `#`:
+
+```text
+# Nombre e IP actual asignada por DHCP
+pc-01 10.100.1.21
+pc-02.monitor.test 10.100.1.22
+pc-02 fd00::22
+```
+
+Se acepta una etiqueta de hasta 63 caracteres ASCII (letras, números y guiones interiores),
+sola o seguida de `.monitor.test`, con punto final opcional y sin distinguir mayúsculas.
+No se admiten subdominios adicionales ni otras zonas. Cada nombre puede tener una IPv4 y
+una IPv6, en líneas separadas; repetir nombre y familia es un error. Las IP deben ser
+literales, sin prefijos CIDR ni ámbitos IPv6. El límite es 100 registros y 64 KiB por archivo.
+Un archivo vacío es válido; una ruta vacía desactiva la opción. Los errores de contenido
+indican la línea y rechazan toda la lista, sin publicar resultados parciales.
+
+Los nombres `router`, `mail` y `ftp` están reservados: la lista no puede reemplazarlos.
+Los nombres publicados tienen prioridad sobre los alias del inventario para ambas familias;
+si solo se publica IPv4, una consulta AAAA de ese nombre devuelve una respuesta sin registros.
+Las consultas A/AAAA funcionan por UDP y TCP. Publicar un equipo no registra un dispositivo.
+
+Valida y arranca usando los comandos existentes:
+
+```bash
+python -m network_monitor --env-file .env lab validate
+python -m network_monitor --env-file .env start
+```
+
+En el panel registra **nombre** `pc-01`, **host** `pc-01.monitor.test` y **puerto SNMP** `1161`.
+La misma lista sirve como referencia para registrar cada dispositivo: usa la etiqueta como
+nombre y añade `.monitor.test` al host cuando falte. También puedes registrar por HTTP:
+
+```bash
+curl -i -X POST http://127.0.0.1:8080/devices \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"pc-01","host":"pc-01.monitor.test","snmp_port":1161}'
+python -m network_monitor --env-file .env dns pc-01.monitor.test --type A
+```
+
+Solicita después el monitoreo desde el panel: resolverá el host completo con `DNS_HOST` y
+`DNS_PORT` antes de consultar el agente SNMP externo. El host debe ser completo; esta opción
+no implementa resolución de nombres cortos. La IPv6 se publica en DNS, pero el monitoreo
+actual de dominios consulta A y necesita un registro IPv4. Comprueba que la PC sea accesible,
+que UDP 1161 esté permitido y que el agente use la comunidad configurada en `SNMP_COMMUNITY`.
+Los servicios locales siguen escuchando exclusivamente en `127.0.0.1`; las PCs no necesitan
+consultar este DNS.
+
+La lista se lee y valida al cargar la configuración y su instantánea se envía al supervisor.
+Editar o borrar el archivo no cambia las respuestas de una instancia en ejecución. Tras un
+cambio de IP por DHCP, actualiza la lista, detén el laboratorio y vuelve a iniciarlo (`lab stop`
+y `lab start` si lo administras por separado; Ctrl+C y `start` si ese arranque lo creó).
+Repetir `lab start` con una lista diferente rechaza la reutilización de la instancia anterior.
+`lab stop` sigue disponible aunque la lista esté dañada o ausente. No se modifican los hosts
+de los dispositivos registrados. El TTL de las respuestas es 60 segundos; otros clientes
+pueden conservar respuestas anteriores durante ese intervalo.
+
+### Administración del laboratorio
 
 Los servicios reutilizan puertos y credenciales de `.env`; escuchan en `127.0.0.1`.
 Para cambiar la configuración de una instancia, detenla y vuelve a iniciarla. El laboratorio

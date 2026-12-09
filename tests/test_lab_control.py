@@ -26,6 +26,7 @@ from network_monitor.lab.config import (  # noqa: E402
 )
 from network_monitor.lab.control import LabController, read_state  # noqa: E402
 from network_monitor.lab.supervisor import write_state  # noqa: E402
+from network_monitor.protocols.dns import DNSClient  # noqa: E402
 from network_monitor.protocols.ftp import FTPClient  # noqa: E402
 from network_monitor.protocols.smtp import SMTPClient  # noqa: E402
 
@@ -159,6 +160,33 @@ def test_configuration_changes_require_stop_and_old_owner_cannot_stop_new_instan
     current, _ = controller.start(settings)
     assert controller.stop(expected_instance=original["instance"])["status"] == "unchanged"
     assert controller.status()["instance"] == current["instance"]
+
+
+def test_dns_hosts_snapshot_reaches_supervisor_and_changes_require_restart(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
+    config = write_config(tmp_path)
+    hosts = tmp_path / "hosts.txt"
+    hosts.write_text("pc-01 10.100.0.21\n")
+    config.write_text(config.read_text() + "DNM_LAB_DNS_HOSTS_FILE=hosts.txt\n")
+    settings = load_lab_settings(config, environ={})
+    controller = LabController(settings.directory)
+    hosts.write_text("pc-01 10.100.0.22\n")
+    try:
+        started, _ = controller.start(settings)
+        client = DNSClient(client_settings(settings, started["services"]).dns)
+        assert client.resolve("PC-01.monitor.test", "A") == ["10.100.0.21"]
+        changed = load_lab_settings(config, environ={})
+        with pytest.raises(RuntimeError, match="otra configuración"):
+            controller.start(changed)
+        assert client.resolve("pc-01.monitor.test", "A") == ["10.100.0.21"]
+        controller.stop()
+        restarted, _ = controller.start(changed)
+        client = DNSClient(client_settings(changed, restarted["services"]).dns)
+        assert client.resolve("pc-01.monitor.test", "A") == ["10.100.0.22"]
+        hosts.write_text("invalid\n")
+        assert controller.stop()["status"] == "stopped"
+    finally:
+        controller.stop()
 
 
 def test_control_rejects_wrong_token_and_instance_without_stopping_services(managed):

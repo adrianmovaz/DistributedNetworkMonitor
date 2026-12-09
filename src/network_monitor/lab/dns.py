@@ -4,6 +4,7 @@ import socketserver
 import sqlite3
 import struct
 from contextlib import closing
+from ipaddress import ip_address
 from pathlib import Path
 
 import dns.exception
@@ -27,7 +28,7 @@ RECORDS = {
 }
 
 
-def response(wire, *, tcp=False, database=None):
+def response(wire, *, tcp=False, database=None, hosts=()):
     try:
         query = dns.message.from_wire(wire)
         if query.flags & dns.flags.QR:
@@ -49,7 +50,16 @@ def response(wire, *, tcp=False, database=None):
             else:
                 answer.flags |= dns.flags.AA
                 records = dict(RECORDS)
-                if database and (name, kind) not in RECORDS:
+                published = {
+                    (host, "A" if ip_address(address).version == 4 else "AAAA"): address
+                    for host, address in hosts
+                }
+                records.update(published)
+                if (
+                    database
+                    and (name, kind) not in RECORDS
+                    and name not in {host for host, _ in published}
+                ):
                     try:
                         with closing(
                             sqlite3.connect(
@@ -101,7 +111,10 @@ class DNSService:
                         if not 12 <= size <= 8192:
                             return
                         answer = response(
-                            read_exact(self.rfile, size), tcp=True, database=settings.database
+                            read_exact(self.rfile, size),
+                            tcp=True,
+                            database=settings.database,
+                            hosts=settings.dns_hosts,
                         )
                         if answer:
                             self.wfile.write(struct.pack("!H", len(answer)) + answer)
@@ -110,7 +123,9 @@ class DNSService:
 
         class UDPHandler(socketserver.BaseRequestHandler):
             def handle(self):
-                answer = response(self.request[0], database=settings.database)
+                answer = response(
+                    self.request[0], database=settings.database, hosts=settings.dns_hosts
+                )
                 if answer:
                     self.request[1].sendto(answer, self.client_address)
 

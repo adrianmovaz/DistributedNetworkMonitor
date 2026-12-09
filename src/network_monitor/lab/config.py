@@ -8,12 +8,14 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 from network_monitor.config import Settings, load_settings
+from network_monitor.lab.hosts import load_hosts, normalize_hosts
 
 
 @dataclass(frozen=True)
 class LabSettings:
     directory: Path = Path("data/lab")
     database: str | None = None
+    dns_hosts: tuple[tuple[str, str], ...] = ()
     dns_port: int = 1053
     snmp_port: int = 1161
     smtp_port: int = 1025
@@ -30,6 +32,7 @@ class LabSettings:
 
     def __post_init__(self):
         object.__setattr__(self, "directory", Path(self.directory).expanduser().resolve())
+        object.__setattr__(self, "dns_hosts", normalize_hosts(enumerate(self.dns_hosts, 1)))
         for name in ("dns_port", "snmp_port", "smtp_port", "ftp_port"):
             value = getattr(self, name)
             if type(value) is not int or not 0 <= value <= 65535:
@@ -77,7 +80,8 @@ def load_lab_directory(env_file=None, *, environ=None):
 def load_lab_settings(env_file=None, *, environ=None):
     """Read without opening listeners or creating directories (including validate-only)."""
     settings = load_settings(env_file, environ=environ)
-    _, values = lab_environment(env_file, environ=environ)
+    base, values = lab_environment(env_file, environ=environ)
+    hosts = load_hosts(base, values.get("DNM_LAB_DNS_HOSTS_FILE"))
     for target in (settings.dns, settings.snmp, settings.ftp):
         if target.host != "127.0.0.1":
             raise ValueError("El laboratorio requiere destinos 127.0.0.1; usa start --no-lab.")
@@ -85,6 +89,7 @@ def load_lab_settings(env_file=None, *, environ=None):
         lab = LabSettings(
             directory=load_lab_directory(env_file, environ=environ),
             database=settings.database if settings.database != ":memory:" else None,
+            dns_hosts=hosts,
             dns_port=settings.dns.port,
             snmp_port=settings.snmp.port,
             smtp_port=(
