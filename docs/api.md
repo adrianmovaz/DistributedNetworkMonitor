@@ -28,6 +28,7 @@ La raíz sirve el panel en español; la API usa JSON UTF-8. Los ejemplos presupo
 | POST | `/reports` | Encolar reporte de un incidente; 202, operación idempotente |
 | GET | `/reports/ID` | Metadatos y `document`; puede no estar generado |
 | GET | `/reports/ID/download` | JSON canónico como archivo, verificado contra su hash |
+| GET | `/reports/ID/view` | Vista HTML legible e imprimible, derivada del JSON verificado |
 | POST | `/reports/ID/retry` | Reactivar reporte fallido; 202 |
 | GET | `/notifications` | Estados de notificaciones |
 | POST | `/notifications/ID/retry` | Reactivar notificación fallida; 202 |
@@ -119,6 +120,27 @@ El reintento necesita un objeto JSON vacío y estado `failed`; los UUID de notif
 se usan del mismo modo en `/notifications/ID/retry`. Reactivar no confirma la entrega.
 Encolar un reporte del mismo incidente conserva su ID, sin generar otro documento.
 La descarga devuelve 409 si aún no hay contenido o no coincide con el hash persistido.
+
+`GET /reports/ID/view` devuelve `text/html; charset=utf-8`: una representación de lectura
+del contenido guardado en SQLite, tras comprobar su SHA-256. Incluye el incidente, los
+estados, la causa explicada, los datos de monitoreo disponibles y la referencia al JSON
+oficial. El estado y recibo FTP se consultan de los metadatos guardados al abrir la vista;
+abrirla no realiza transferencias ni comprueba de nuevo el servidor FTP.
+
+La página no requiere recursos externos y tiene estilos de impresión y un botón para
+imprimir o guardar como PDF. Las fechas se convierten a la zona horaria del navegador y
+muestran esa zona; sin JavaScript se muestran en UTC y se puede imprimir con el menú del
+navegador. Se escapan todos los valores dinámicos. La respuesta incluye `Cache-Control:
+no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` y una política
+CSP que solo permite el script de presentación por su hash y los estilos incorporados,
+sin admitir recursos externos ni incrustación en marcos.
+
+Este recurso devuelve una página explicativa con 404 si el reporte no existe y 409 si
+está pendiente de generación, si su SHA-256 no coincide o si el documento no es un objeto
+JSON válido. Los campos opcionales ausentes aparecen como «No disponible» o «Fecha no
+disponible». Solo acepta GET (405 con `Allow: GET` para POST). El HTML y el PDF son vistas
+de lectura: no tienen el SHA-256 del JSON ni sustituyen al archivo oficial. Los endpoints
+de metadatos y descarga conservan su comportamiento.
 
 ```bash
 curl -i -X POST http://127.0.0.1:8080/dns/queries \

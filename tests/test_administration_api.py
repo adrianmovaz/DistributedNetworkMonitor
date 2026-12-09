@@ -303,3 +303,84 @@ def test_http_monitoring_job_drives_real_protocol_workflow(admin, snmp_agent):
         status, _, _, raw = call(admin, f"/reports/{report['id']}/download")
         assert status == 200 and hashlib.sha256(raw).hexdigest() == report["sha256"]
     assert call(admin, f"/devices/{device['id']}")[2]["device"]["status"] == "up"
+
+
+@pytest.mark.parametrize(
+    "event,previous,outcome,title",
+    [
+        ("down", "up", "down", "Equipo sin respuesta"),
+        ("abnormal", "up", "abnormal", "Anomalía detectada"),
+        ("recovered", "down", "up", "Servicio recuperado"),
+        ("monitoring_error", "up", "error", "No se pudo completar el monitoreo"),
+    ],
+)
+def test_readable_reports_for_each_incident_preserve_json_and_ftp(
+    admin, ftp_server, event, previous, outcome, title
+):
+    registry = admin.application.registry
+    device = register(admin, 'PC <aula> & "01"', port=admin.settings.snmp.port)
+    observed = admin.coordinator.monitor.observe(device)
+    assert observed.error is None
+    registry.monitoring.record(
+        Observation(
+            device_id=device["id"],
+            outcome=previous,
+            observed_at="2026-12-09T18:00:00+00:00",
+            error={"code": "timeout", "message": "Sin respuesta"} if previous == "down" else None,
+        )
+    )
+    data = observed.data if outcome in {"up", "abnormal"} else {}
+    if outcome == "abnormal":
+        data["interfaces"][2]["admin_status"] = {"value": 1}
+        data["interfaces"][2]["oper_status"] = {"value": 2}
+        data["anomalies"] = [{"code": "interface_down", "interface_index": 2}]
+    error = None
+    if outcome == "down":
+        error = {"code": "timeout", "message": "Sin respuesta"}
+    elif outcome == "error":
+        error = {"code": "dns_nxdomain", "message": "El nombre no existe"}
+    receipt = registry.monitoring.record(
+        Observation(
+            device_id=device["id"],
+            outcome=outcome,
+            observed_at="2026-12-09T18:35:00+00:00",
+            data=data,
+            error=error,
+            resolved_address="127.0.0.1",
+            port=device["snmp_port"],
+        )
+    )
+    rows = wait_for(
+        admin,
+        "/reports",
+        lambda rows: any(
+            row["incident_id"] == receipt["incident_id"] and row["status"] == "uploaded"
+            for row in rows
+        ),
+    )
+    report = next(row for row in rows if row["incident_id"] == receipt["incident_id"])
+    path = f"/reports/{report['id']}"
+    status, _, _, original = call(admin, path + "/download")
+    assert status == 200 and json.loads(original)["incident"]["event_type"] == event
+    status, headers, _, readable = call(admin, path + "/view")
+    assert status == 200
+    text = readable.decode()
+    assert title in text and "Entrega verificada por FTP" in text
+    assert "PC &lt;aula&gt; &amp; &quot;01&quot;" in text
+    assert "text/html" in headers["Content-Type"]
+    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    if outcome == "abnormal":
+        assert "La interfaz 2 está habilitada, pero no está operativa" in text
+        assert "eth0" in text
+    if outcome == "error":
+        assert "no demuestra que esté apagado" in text and "servidor DNS configurado" in text
+        assert "<dt>Estado nuevo</dt><dd>Disponible</dd>" in text
+    assert call(admin, path + "/download")[3] == original
+    assert hashlib.sha256(original).hexdigest() == report["sha256"]
+    assert ftp_server[1]["files"][report["remote_path"]] == original
+    assert registry.reports.get(report["id"])["transfer_receipt"]["verified"]
+    with registry._db:
+        registry._db.execute("UPDATE reports SET content='invalid' WHERE id=?", (report["id"],))
+    status, _, _, body = call(admin, path + "/view")
+    assert status == 409 and "integridad" in body.decode()
+    assert call(admin, "/reports/missing/view")[0] == 404

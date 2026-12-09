@@ -333,6 +333,27 @@ La copia guardada en SQLite permite reconstruir archivos locales ausentes al vol
 procesar una entrega pendiente. Una entrega ya terminada no se reprocesa automáticamente
 solo porque alguien borre su archivo local; la descarga HTTP usa la copia persistida.
 
+En el panel, abre **Reportes → Vista legible** para leer un reporte generado en otra
+pestaña. También aparece el enlace junto a cada incidente con reporte. La vista resume
+qué ocurrió, el dispositivo, los estados anterior y nuevo, la causa y las interfaces de
+red disponibles. Los contadores de interfaces son acumulados, no tasas de tráfico;
+«No disponible» indica que el dato no se guardó, no que valga cero. Un error de DNS o
+protocolo conserva la disponibilidad previa y no demuestra que el equipo esté apagado.
+
+Las fechas aparecen en la hora local del navegador, con su zona horaria. Usa **Imprimir /
+Guardar PDF** y elige «Guardar como PDF» en el diálogo del navegador. La impresión oculta
+los botones, adapta los márgenes a A4 y repite las cabeceras de tablas entre páginas.
+La página es autocontenida y funciona sin Internet. Sin JavaScript conserva las fechas
+en UTC y puedes imprimir desde el menú del navegador.
+
+La vista se construye desde el JSON guardado en SQLite únicamente después de verificar
+su SHA-256; no reconstruye el incidente a partir del estado actual del dispositivo. Incluye
+el identificador, la fecha de generación, el hash del JSON y el estado guardado de entrega
+FTP al abrir la página. Abrirla no vuelve a consultar ni modifica los archivos del FTP.
+Si el reporte no existe, aún no se generó o falla su integridad, muestra una explicación.
+**Detalle**, **Descargar** (JSON) y los reintentos existentes siguen disponibles. Conserva
+el JSON como documento oficial; el PDF es una representación de lectura y no comparte su hash.
+
 ## Demo y validación
 
 ```bash

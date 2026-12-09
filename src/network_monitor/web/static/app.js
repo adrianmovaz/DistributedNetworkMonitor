@@ -19,6 +19,7 @@ function stamp(value) { return value ? dateFormat.format(new Date(value)) : "Sin
 function badge(value, custom) { return node("span",custom||labels[value]||value,"badge "+({up:"good",uploaded:"good",sent:"good",recovered:"good",completed:"good",down:"bad",failed:"bad",error:"bad",abnormal:"warn",pending:"warn",queued:"info",running:"info",generating:"info",uploading:"info",sending:"info"}[value]||"")); }
 function empty(title,description) { const box=node("div",null,"empty-state"); box.append(node("strong",title),node("span",description)); return box; }
 function action(text,type,id) { const button=node("button",text,"action-button"); button.type="button"; button.dataset.action=type; button.dataset.id=id; return button; }
+function readableReport(id) { const link=node("a","Vista legible","action-button");link.href=`/reports/${encodeURIComponent(id)}/view`;link.target="_blank";link.rel="noopener";return link; }
 function actions(...items) { const box=node("div",null,"row-actions"); box.append(...items.filter(Boolean)); return box; }
 function nameCell(name,sub) { const box=node("div",name,"name-cell"); if(sub)box.append(node("small",sub,"mono")); return box; }
 function table(target,headers,rows,title,description) {
@@ -65,7 +66,7 @@ function renderStatistics(stats) {
 function renderIncidents(rows,target="incidents-table") {
   table(target,["Dispositivo","Evento","Fecha local","Descripción","Reporte"],rows.map(item=>[
     nameCell(item.device_name,item.device_host),badge(item.event_type),stamp(item.observed_at),node("span",item.description,"description-cell"),
-    item.report_id?action("Ver reporte","report",item.report_id):action("Generar reporte","queue-report",item.id),
+    item.report_id?actions(action("Ver reporte","report",item.report_id),readableReport(item.report_id)):action("Generar reporte","queue-report",item.id),
   ]),"Sin incidentes registrados","Las fallas, anomalías y recuperaciones aparecerán aquí.");
 }
 function renderDevices(rows) {
@@ -90,7 +91,7 @@ function renderReports(rows) {
     let download;if(item.generated_at){download=node("a","Descargar","action-button");download.href=`/reports/${encodeURIComponent(item.id)}/download`;download.download=item.filename;}
     const hash=node("span",item.sha256?item.sha256.slice(0,12)+"…":"—","mono");if(item.sha256)hash.title=item.sha256;
     const status=badge(item.status,item.status==="pending"&&item.generated_at?"Entrega pendiente":undefined);if(item.last_error)status.title=item.last_error.message;
-    return [nameCell(item.device_name,item.filename),status,item.generated_at?stamp(item.generated_at):"Pendiente",hash,actions(action("Detalle","report",item.id),download,item.status==="failed"?action("Reintentar","retry-report",item.id):null)];
+    return [nameCell(item.device_name,item.filename),status,item.generated_at?stamp(item.generated_at):"Pendiente",hash,actions(action("Detalle","report",item.id),item.generated_at?readableReport(item.id):null,download,item.status==="failed"?action("Reintentar","retry-report",item.id):null)];
   }),"Todavía no hay reportes","Se generará un reporte cuando se registre un incidente.");
 }
 function renderNotifications(rows) {

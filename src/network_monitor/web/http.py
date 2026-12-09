@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from network_monitor.monitoring.coordinator import CoordinatorClosed, MonitoringBusy
 from network_monitor.monitoring.resolution import DeviceNotFound
 from network_monitor.storage import DeviceRegistry
+from network_monitor.web import report_view
 
 MAX_HEADER = 16 * 1024
 MAX_BODY = 64 * 1024
@@ -311,6 +312,10 @@ class Application:
                 request.close,
             )
         if resource == "reports" and len(parts) >= 2:
+            if len(parts) == 3 and parts[2] == "view":
+                if request.method != "GET":
+                    return self._method(request, "GET")
+                return self._report_view(parts[1], request.close)
             report = self.registry.reports.get(parts[1])
             if report is None:
                 return response(404, {"error": "El reporte no existe."}, request.close)
@@ -397,6 +402,44 @@ class Application:
                     200 if job else 404, job or {"error": "La consulta no existe."}, request.close
                 )
         return response(404, {"error": "El recurso no existe."}, request.close)
+
+    def _report_view(self, report_id, close):
+        stored = self.registry.reports.content(report_id)
+        status, message = 200, None
+        if stored is None:
+            status, message = 404, "El reporte solicitado no existe."
+        elif stored["content"] is None:
+            status, message = 409, "El reporte aún no se ha generado. Intenta abrirlo más tarde."
+        else:
+            try:
+                raw = stored["content"].encode("utf-8")
+                if hashlib.sha256(raw).hexdigest() != stored["sha256"]:
+                    status, message = (
+                        409,
+                        (
+                            "La integridad del reporte es inválida: el contenido guardado "
+                            "no coincide con su SHA-256. No se puede mostrar la vista legible."
+                        ),
+                    )
+                else:
+                    document = json.loads(raw)
+                    if not isinstance(document, dict):
+                        raise ValueError
+                    report = self.registry.reports.get(report_id)
+                    report["sha256"] = stored["sha256"]
+            except (ValueError, UnicodeError, RecursionError):
+                status, message = (
+                    409,
+                    "El documento guardado no tiene un formato de reporte válido.",
+                )
+        body = report_view.error_page(message) if message else report_view.render(document, report)
+        return raw_response(
+            status,
+            body,
+            content_type="text/html; charset=utf-8",
+            close=close,
+            headers=report_view.security_headers(),
+        )
 
     @staticmethod
     def _pagination(params):
