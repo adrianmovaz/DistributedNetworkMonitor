@@ -59,6 +59,9 @@ de Google con entrada oculta y envía un correo de prueba antes de guardar la
 configuración. Reinicia la aplicación después. Consulta
 [la configuración de Gmail](docs/installation-and-usage.md#enviar-alertas-a-gmail).
 
+Para monitorear las computadoras del salón sin instalar dependencias en cada una,
+consulta la [guía de nodos y USB](docs/nodos.md).
+
 ## Flujo implementado
 
 1. Un administrador registra un dispositivo y solicita monitoreo por HTTP o `monitor.sh`.
@@ -115,6 +118,8 @@ Los directorios existentes se rechazan; una ejecución parcial no acredita acept
 
 | Tarea | Comando |
 | --- | --- |
+| Preparar USB con dependencias | `scripts/preparar_usb.sh` |
+| Arrancar y registrar un nodo | `python3 scripts/nodo.py --server IP_DEL_SERVIDOR --name pc01` |
 | Diagnosticar servicios sin escribir datos | `scripts/doctor.sh` |
 | Validar configuración sin conectar | `scripts/doctor.sh --validate-only` |
 | Resolver DNS | `scripts/dns.sh router.monitor.test --type A` |
@@ -138,6 +143,7 @@ del laboratorio, detenla y vuelve a iniciarla.
 | [Resumen rápido](docs/resumen-ejecutivo.md) | Capacidades, validación y estado de los 14 objetivos |
 | [Guía de exposición](docs/expo.md) | Protocolos, código, sincronización y mapas de documentos, archivos y directorios |
 | [Explicación del código y validación](docs/explicacion-codigo-y-validacion.md) | Integración de modelos, métodos principales, concurrencia, alta de dispositivos, reportes, pruebas y preguntas de exposición |
+| [Paso a paso en el laboratorio](docs/flujo-exposicion-laboratorio.md) | Preparar USB, conectar PCs, arrancar nodos, presentar escenarios y cerrar |
 | [Escenarios de exposición](docs/escenarios-exposicion.md) | Scripts numerados, orden de ejecución, resultados esperados y evidencia para mostrar |
 | [Instalación y uso](docs/installation-and-usage.md) | Preparación, configuración, operación y diagnóstico |
 | [Referencia de scripts](docs/scripts.md) | Los 16 scripts, opciones, efectos, ejemplos y códigos de salida |

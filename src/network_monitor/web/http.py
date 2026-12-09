@@ -8,6 +8,7 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -180,6 +181,22 @@ class Application:
         if any(len(values) != 1 for values in query.values()):
             raise ValueError("Filtro duplicado")
         params = {key: values[0] for key, values in query.items()}
+        if path == "/nodes":
+            if request.method != "POST":
+                return self._method(request, "POST")
+            data = self._body(request, ("name", "host", "snmp_port"))
+            name, host = self._text(data, "name"), self._text(data, "host")
+            ip_address(host)
+            port = data.get("snmp_port")
+            if type(port) is not int or not 1 <= port <= 65535:
+                raise ValueError("Puerto inválido")
+            device, created = self.registry.register_node(name, host, port)
+            return response(
+                201 if created else 200,
+                {**device, "created": created},
+                request.close,
+                headers={"Location": f"/devices/{device['id']}"},
+            )
         if request.method not in {"GET", "POST"}:
             return response(405, {"error": "Método no admitido."}, request.close)
         if path in self.assets:

@@ -46,7 +46,11 @@ class ReadOnlyTransport(udp.UdpTransport):
 class HostMetrics:
     """One snapshot per request; indices are never reused during this agent's lifetime."""
 
-    def __init__(self):
+    def __init__(self, system_name="router.monitor.test", location=None):
+        self.system_name = system_name
+        self.location = (
+            location if location is not None else "Laboratorio Python en el equipo anfitrión"
+        )
         self.started = time.monotonic()
         self.indices = {}
 
@@ -65,8 +69,8 @@ class HostMetrics:
             "object_id": rfc1902.ObjectIdentifier("0.0"),
             "uptime_ticks": rfc1902.TimeTicks(int((time.monotonic() - self.started) * 100) % 2**32),
             "contact": rfc1902.OctetString("admin@monitor.test"),
-            "name": rfc1902.OctetString("router.monitor.test"),
-            "location": rfc1902.OctetString("Laboratorio Python en el equipo anfitrión".encode()),
+            "name": rfc1902.OctetString(self.system_name.encode()),
+            "location": rfc1902.OctetString(self.location.encode()),
             "interface_count": rfc1902.Integer32(len(stats)),
         }
         for key, value in system.items():
@@ -121,8 +125,8 @@ class HostMetrics:
 
 
 class HostInstrumentation:
-    def __init__(self):
-        self.metrics = HostMetrics()
+    def __init__(self, system_name="router.monitor.test", location=None):
+        self.metrics = HostMetrics(system_name, location)
 
     def _read(self, bindings, context, *, next_oid):
         if len(bindings) > 64:
@@ -162,8 +166,13 @@ class HostInstrumentation:
 
 
 class SNMPService(AsyncService):
-    def __init__(self, settings):
+    def __init__(
+        self, settings, *, host="127.0.0.1", system_name="router.monitor.test", location=None
+    ):
         super().__init__("snmp")
+        self.host = host
+        self.system_name = system_name
+        self.location = location
         self.settings = settings
         self.engine = None
         self.transport = None
@@ -172,7 +181,7 @@ class SNMPService(AsyncService):
         self.engine = SnmpEngine()
         protocol = ReadOnlyTransport(loop=self.loop)
         self.transport, _ = await self.loop.create_datagram_endpoint(
-            lambda: protocol, local_addr=("127.0.0.1", self.settings.snmp_port)
+            lambda: protocol, local_addr=(self.host, self.settings.snmp_port)
         )
         self.address = self.transport.get_extra_info("sockname")
         config.add_transport(self.engine, udp.DOMAIN_NAME, protocol)
@@ -180,7 +189,9 @@ class SNMPService(AsyncService):
         config.add_vacm_user(self.engine, 2, "lab-community", "noAuthNoPriv", (1, 3, 6, 1, 2, 1))
         snmp_context = context.SnmpContext(self.engine)
         snmp_context.unregister_context_name(b"")
-        snmp_context.register_context_name(b"", HostInstrumentation())
+        snmp_context.register_context_name(
+            b"", HostInstrumentation(self.system_name, self.location)
+        )
         self.responders = (
             cmdrsp.GetCommandResponder(self.engine, snmp_context),
             cmdrsp.NextCommandResponder(self.engine, snmp_context),

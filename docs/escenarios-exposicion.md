@@ -2,6 +2,9 @@
 
 [Inicio](../README.md) · [Guía oral y código](expo.md) · [Requisitos](requirements.md)
 
+Para el recorrido desde que llegas al salón, copias los archivos y conectas los nodos,
+sigue el [flujo paso a paso del laboratorio](flujo-exposicion-laboratorio.md).
+
 ## 1. Qué ejecutar y qué demuestra
 
 La propuesta sigue los diez escenarios exigidos en el proyecto y agrega reinicio y

@@ -21,6 +21,7 @@ parts/
 sdist/
 var/
 wheels/
+.nodo/
 share/python-wheels/
 *.egg-info/
 .installed.cfg

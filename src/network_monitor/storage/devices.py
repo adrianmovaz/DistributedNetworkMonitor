@@ -49,6 +49,23 @@ class DeviceRegistry:
             )
         return device
 
+    def register_node(self, name, host, snmp_port) -> tuple[dict, bool]:
+        with self._lock, self._db:
+            row = self._db.execute("SELECT * FROM devices WHERE name = ?", (name,)).fetchone()
+            created = row is None
+            if created:
+                self._db.execute(
+                    "INSERT INTO devices (id, name, host, snmp_port) VALUES (?, ?, ?, ?)",
+                    (str(uuid4()), name, host, snmp_port),
+                )
+            else:
+                self._db.execute(
+                    "UPDATE devices SET host = ?, snmp_port = ? WHERE id = ?",
+                    (host, snmp_port, row["id"]),
+                )
+            row = self._db.execute("SELECT * FROM devices WHERE name = ?", (name,)).fetchone()
+            return dict(row), created
+
     def close(self):
         with self._lock:
             self._db.close()

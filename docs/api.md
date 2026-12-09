@@ -15,6 +15,7 @@ La raíz sirve el panel en español; la API usa JSON UTF-8. Los ejemplos presupo
 | GET | `/health` | Estado de HTTP, `stage=platform` y modalidad |
 | GET | `/devices` | Lista de dispositivos y disponibilidad |
 | POST | `/devices` | Registro; 201 y encabezado `Location` |
+| POST | `/nodes` | Registro por nombre con IP literal y puerto obligatorio; 201 al crear, 200 al actualizar; `created` y `Location` |
 | GET | `/devices/ID` | Objeto con `device` y `latest_result` (puede ser `null`) |
 | GET | `/results` | Resúmenes de observaciones |
 | GET | `/results/ID` | Observación completa, con variables y errores |
@@ -33,7 +34,10 @@ La raíz sirve el panel en español; la API usa JSON UTF-8. Los ejemplos presupo
 | POST | `/dns/queries` | Encolar consulta DNS; 202 y `Location` |
 | GET | `/dns/queries/ID` | Resultado/estado de consulta DNS temporal |
 
-No hay actualización/eliminación de dispositivos ni una ruta individual `/incidents/ID`.
+`POST /nodes` actualiza host y puerto por nombre, conservando ID, estado e historial.
+Admite exactamente `name`, `host` (IP literal) y `snmp_port` (entero entre 1 y 65535).
+Otros métodos reciben 405 con `Allow: POST`. No hay eliminación de dispositivos
+ni una ruta individual `/incidents/ID`.
 Para localizar un incidente usa la lista o su relación en el reporte.
 
 ## Registro y monitoreo

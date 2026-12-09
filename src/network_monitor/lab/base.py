@@ -147,7 +147,10 @@ class AsyncService:
         try:
             self._ready.result(timeout=15)
         except BaseException:
-            self.stop()
+            if self._ready.done():
+                self._thread.join(timeout=15)
+            else:
+                self.stop()
             raise
         return self
 
